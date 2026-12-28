@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Workspace for the phase 1 DSH teleprompter + unified local capability index plugin/bundle.",
   "scripts": {
-    "test": "node --test test",
+    "test": "node --test test/*.test.mjs",
     "test:core": "node --test test/capability-index.test.mjs test/retrieval.test.mjs test/draft.test.mjs test/events.test.mjs test/benchmark.test.mjs test/runtime.test.mjs test/host-plugin.test.mjs test/client-helpers.test.mjs test/client-registration.test.mjs",
     "build:index": "node scripts/build-index.mjs",
     "verify:index": "node scripts/verify-index.mjs",

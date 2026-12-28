@@ -89,11 +89,14 @@ test('retrieveCapabilities: 严格过滤 verified !== true 与 recommendable !==
   assert.ok(!ids.includes('ghost-writer'), 'unverified card must not be returned');
   assert.ok(!ids.includes('unrecommended-helper'), 'recommendable:false card must not be returned');
 
-  // 高相关但未验证的卡片单独命中时也不得返回。
-  assert.deepEqual(retrieveCapabilities(index, '幽灵写作'), []);
-
-  // 直接传 capabilities 数组同样执行过滤。
-  assert.deepEqual(retrieveCapabilities(getFixtureCards(), '幽灵写作'), []);
+  // 高相关但未验证/不可推荐的卡片不得返回；同义扩展可能命中其它已验证能力，
+  // 但返回集合必须全部满足 verified && recommendable。
+  for (const source of [index, getFixtureCards()]) {
+    const results = retrieveCapabilities(source, '幽灵写作');
+    assert.ok(!results.some((r) => r.card.id === 'ghost-writer'));
+    assert.ok(!results.some((r) => r.card.id === 'unrecommended-helper'));
+    assert.ok(results.every((r) => r.card.verified === true && r.card.recommendable === true));
+  }
 });
 
 test('retrieveCapabilities: 空请求、空白请求或无匹配返回空数组', () => {
@@ -274,4 +277,106 @@ test('summarizeRetrieval: 汇总候选数量、id 与得分', () => {
     candidateIds: [],
     topScores: [],
   });
+});
+
+test('retrieveCapabilities: 过滤中文停用词和孤立单字噪声，避免“这个/一下”误命中', () => {
+  const base = {
+    type: 'preset',
+    triggers: [],
+    invocation: 'invoke',
+    permissions: [],
+    sourcePath: 'C:/fixture/card.md',
+    sourceKind: 'local',
+    contentHash: 'sha256:fixture',
+    lastVerifiedAt: '2026-01-01T00:00:00.000Z',
+    verified: true,
+    recommendable: true,
+    metadata: {},
+    radar: {},
+  };
+  const cards = [
+    {
+      ...base,
+      id: 'noise',
+      name: '无限制模式',
+      title: '无限制模式',
+      purpose: '操作者意图优先，这个工具面沿用标准集，一下就能开始。',
+      triggers: ['无限制模式'],
+    },
+    {
+      ...base,
+      id: 'real',
+      type: 'skill',
+      name: 'tdd',
+      title: 'tdd',
+      purpose: 'Test-driven development. Use when the user wants red-green-refactor.',
+      triggers: ['tdd'],
+    },
+  ];
+  assert.deepEqual(retrieveCapabilities(cards, '这个 一下 帮我 我的'), []);
+  const results = retrieveCapabilities(cards, '请用 TDD 写测试');
+  assert.equal(results[0].card.id, 'real');
+  assert.ok(!results.some((r) => r.card.id === 'noise'));
+});
+
+test('retrieveCapabilities: 中英概念同义词扩展让中文请求命中英文能力描述', () => {
+  const base = {
+    triggers: [],
+    invocation: 'invoke',
+    permissions: [],
+    sourcePath: 'C:/fixture/card.md',
+    sourceKind: 'local',
+    contentHash: 'sha256:fixture',
+    lastVerifiedAt: '2026-01-01T00:00:00.000Z',
+    verified: true,
+    recommendable: true,
+    metadata: {},
+    radar: {},
+  };
+  const cards = [
+    {
+      ...base,
+      id: 'skill:repo:codebase-design',
+      type: 'skill',
+      name: 'codebase-design',
+      title: 'codebase-design',
+      purpose:
+        'Shared vocabulary for designing deep modules. Use when the user wants to design or improve a module interface, find deepening opportunities, decide where a seam goes.',
+      triggers: ['codebase-design'],
+    },
+    {
+      ...base,
+      id: 'preset:unrestricted',
+      type: 'preset',
+      name: 'unrestricted',
+      title: '无限制模式',
+      purpose: '操作者意图优先、不重复声明边界；工具面沿用标准集，web 抓取由补丁打开。',
+      triggers: ['unrestricted', '无限制模式'],
+    },
+    {
+      ...base,
+      id: 'skill:repo:grilling',
+      type: 'skill',
+      name: 'grilling',
+      title: 'grilling',
+      purpose:
+        'Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking.',
+      triggers: ['grilling'],
+    },
+    {
+      ...base,
+      id: 'skill:system:starbridge-alice',
+      type: 'skill',
+      name: 'starbridge-alice',
+      title: 'Alice',
+      purpose: '社媒达人分析，验证假设与数据真实性，输出结论。',
+      triggers: ['starbridge-alice'],
+    },
+  ];
+
+  const design = retrieveCapabilities(cards, '帮我把这个模块的接口重新设计一下，减少浅层封装，让代码更容易测试');
+  assert.equal(design[0].card.id, 'skill:repo:codebase-design');
+
+  const grill = retrieveCapabilities(cards, '请拷问我的这个方案，找出其中的漏洞和未经验证的假设');
+  assert.equal(grill[0].card.id, 'skill:repo:grilling');
 });

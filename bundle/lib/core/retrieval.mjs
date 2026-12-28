@@ -3,6 +3,69 @@
 const CJK_RANGES = /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/;
 const ASCII_ALNUM = /[A-Za-z0-9]/;
 
+const CJK_STOP_CHARS = new Set(
+  Array.from('的了么吗呢啊吧呀哦嗯我你他她它这那哪谁请帮把在是和与及或等就也都更再又还只才该其之此个'),
+);
+
+// Function words / request boilerplate that carry no capability signal.
+const QUERY_STOPWORDS = new Set([
+  // English
+  'a', 'an', 'the', 'and', 'or', 'of', 'to', 'in', 'on', 'for', 'with', 'is', 'are', 'be',
+  'this', 'that', 'it', 'as', 'at', 'by', 'from', 'when', 'use', 'using', 'user', 'wants',
+  'want', 'can', 'you', 'your', 'please', 'help', 'me', 'my', 'about', 'into', 'than', 'then',
+  'so', 'if', 'not', 'no', 'do', 'does', 'did', 'has', 'have', 'had', 'will', 'would',
+  'could', 'should', 'may', 'might', 'must', 'there', 'their', 'them', 'they', 'we', 'our',
+  'us', 'he', 'she', 'his', 'her', 'its', 'but', 'also', 'more', 'most', 'some', 'any', 'all',
+  'just', 'only', 'very', 'too', 'up', 'out', 'over', 'under', 'again', 'once', 'here', 'what',
+  'which', 'who', 'whom', 'whose', 'how', 'why', 'where', 'while', 'after', 'before', 'during',
+  'between', 'through', 'because', 'both', 'each', 'few', 'other', 'such', 'own', 'same',
+  // Chinese bigrams that appear in requests but not in capability cards
+  '一下', '一个', '一些', '什么', '怎么', '如何', '是否', '已经', '没有', '不要', '不能', '不会',
+  '应该', '可能', '因为', '所以', '但是', '而且', '并且', '通过', '关于', '对于', '为了',
+  '我们', '你们', '他们', '她们', '它们', '以及', '或者', '然后', '如果', '只是', '就是',
+  '还是', '还有', '这样', '那样', '这里', '那里', '时候', '的话', '来说', '来看', '用来',
+  '作为', '用于', '需要', '进行', '使用', '可以', '这个', '那个', '这种', '那种', '同时',
+  '不过', '然而', '因此', '于是', '另外', '此外', '包括', '包含', '相关', '有关', '对应',
+  '如下', '以下', '上述', '找出', '查看', '帮我', '我的', '你的', '他的', '她的', '它的',
+  '其中', '所有', '任何', '每个', '有没有', '能不能', '可不可以', '麻烦', '一下',
+]);
+
+// Bilingual concept groups. Entries are natural words/phrases; each group is
+// tokenized with the same tokenizer before use, so English hyphen/underscore
+// and Chinese bigram tokens stay consistent. Expansion is one hop, weighted
+// below direct matches (see SYNONYM_WEIGHT).
+const SYNONYM_GROUPS_RAW = [
+  ['tdd', 'test', 'testing', 'tests', 'red-green-refactor', 'refactor', 'bug', '测试', '测试驱动开发', '红绿', '重构', '失败', '修复'],
+  ['codebase', 'design', 'designing', 'module', 'modules', 'interface', 'architecture', 'seam', 'deep', 'deepening', '模块', '接口', '设计', '架构', '重构', '封装', '边界', '浅层', '耦合', '内聚', '抽象', '分层', '代码', '结构', '可测试'],
+  ['grill', 'grilling', 'question', 'challenge', 'stress', 'plan', 'decision', 'idea', '拷问', '质疑', '挑战', '审问', '追问', '漏洞', '假设', '方案', '决策', '思路', '想法', '批判', '压力', '风险', '拆解', '问题'],
+  ['writing', 'write', 'agents', 'agent', 'skills', 'skill', 'instructions', 'guidelines', 'prose', 'documentation', '规范', '写作', '撰写', '编写', '说明', '文档', '指令', '提示词', '组织', '文字', '文案', '代理', '可读', '技能'],
+  ['creator', 'influencer', 'blogger', 'due', 'diligence', 'dd', '社媒', '社交媒体', '达人', '博主', '网红', '创作者', '尽调', '账号', '粉丝', '真实性', '证据', '带货', '公开页', '采集', '数据'],
+  ['domain', 'glossary', 'adr', 'terminology', 'modeling', '领域', '术语', '概念', '词汇', '词表', '建模', '架构决策', '决策记录', '记录'],
+  ['skill', 'repo', 'registry', 'catalog', 'sync', 'register', '仓库', '索引', '同步', '登记', '编目', '目录', '共享工具', '工具库', '注册', '技能库'],
+  ['glob', 'find', 'path', 'paths', 'file', 'files', 'match', 'pattern', '查找', '匹配', '文件', '路径', '模式', '目录', '遍历', '扫描', '列出'],
+  ['grep', 'search', 'regex', 'ripgrep', '搜索', '检索', '正则', '匹配', '包含', '内容', '代码'],
+  ['apply_patch', 'apply', 'patch', 'edit', 'replace', 'modify', 'change', '修改', '编辑', '补丁', '替换', '更新', '导入', '路径'],
+  ['pwsh', 'powershell', 'bash', 'shell', 'command', 'cmd', 'terminal', '终端', '命令', '脚本', '执行', '运行'],
+  ['batch', 'batching', 'tools', 'tool', 'run_code', '批量', '批处理', '工具调用', '调用', '并行', '工具'],
+  ['preset', 'presets', 'standard', 'mode', 'default', '预设', '模式', '标准', '默认', '助手', '回答'],
+  ['prompt', 'template', 'guidance', '提示词', '模板', '指导', '引导'],
+  ['read', '读取', '阅读', '查看', '图片', '图像', '文件'],
+  ['write', 'create', '写入', '创建', '新建', '保存'],
+  ['workflow', 'subagent', 'orchestration', '工作流', '编排', '子代理', '并行', '分工', '委派'],
+  ['plan', 'planning', 'todo', 'task', '计划', '规划', '待办', '任务', '清单', '拆解'],
+  ['web', 'fetch', 'search', 'research', '网页', '搜索', '抓取', '联网', '研究', '调研', '资料'],
+  ['memory', 'recall', 'remember', '记忆', '回忆', '记住', '回顾'],
+  ['office', 'docx', 'xlsx', 'pptx', 'pdf', 'document', 'word', 'excel', 'ppt', '文档', '表格', '演示', '幻灯片', '办公'],
+  ['cua', 'browser', 'computer', 'gui', '浏览器', '桌面', '点击', '界面', '操作'],
+  ['react', 'frontend', 'component', 'performance', 'vercel', '前端', '组件', '性能', '渲染', '最佳实践'],
+  ['deploy', 'vercel', 'deployment', '发布', '部署', '上线'],
+  ['remotion', 'video', 'motion', 'animation', 'caption', '视频', '动画', '字幕', '剪辑'],
+  ['design', 'ui', 'ux', 'css', 'accessibility', '设计', '界面', '交互', '无障碍', '可访问性', '美观', '样式'],
+  ['git', 'commit', 'branch', 'merge', 'github', '提交', '分支', '合并', '版本控制'],
+];
+
+const SYNONYM_WEIGHT = 0.6;
+
 /**
  * Tokenize mixed Chinese/English text into lowercase lexical tokens.
  *
@@ -66,6 +129,91 @@ export function tokenize(text) {
   }
 
   return tokens;
+}
+
+function isCjkSingleChar(token) {
+  return typeof token === 'string' && Array.from(token).length === 1 && CJK_RANGES.test(token);
+}
+
+function isQueryStopword(token) {
+  if (typeof token !== 'string' || token.length === 0) return true;
+  if (QUERY_STOPWORDS.has(token)) return true;
+  if (isCjkSingleChar(token)) {
+    return CJK_STOP_CHARS.has(token) ? true : false;
+  }
+  // A CJK bigram touching a pronoun/particle is usually a cross-word fragment
+  // ("这个", "我的", "的漏", "个方") rather than a capability concept.
+  const chars = Array.from(token);
+  if (chars.length === 2 && CJK_RANGES.test(chars[0]) && CJK_RANGES.test(chars[1])) {
+    return CJK_STOP_CHARS.has(chars[0]) || CJK_STOP_CHARS.has(chars[1]);
+  }
+  return false;
+}
+
+const SYNONYM_ALIASES = (() => {
+  const groups = [];
+  for (const rawGroup of SYNONYM_GROUPS_RAW) {
+    const tokens = new Set();
+    for (const entry of rawGroup) {
+      for (const token of tokenize(entry)) {
+        if (isQueryStopword(token) || isCjkSingleChar(token)) continue;
+        tokens.add(token);
+      }
+    }
+    if (tokens.size > 1) groups.push([...tokens]);
+  }
+  const aliases = new Map();
+  for (const group of groups) {
+    for (const token of group) {
+      let set = aliases.get(token);
+      if (!set) {
+        set = new Set();
+        aliases.set(token, set);
+      }
+      for (const other of group) {
+        if (other !== token) set.add(other);
+      }
+    }
+  }
+  return aliases;
+})();
+
+function buildQueryWeights(requestText, options = {}) {
+  const rawTokens = tokenize(requestText);
+  const direct = [];
+  for (const token of rawTokens) {
+    if (isQueryStopword(token) || isCjkSingleChar(token)) continue;
+    direct.push(token);
+  }
+  // If the entire query is a single CJK character (e.g. "测"), keep it as a
+  // last-resort direct token instead of returning nothing.
+  const fallbackSingle = direct.length === 0
+    ? rawTokens.filter((token) => isCjkSingleChar(token) && !isQueryStopword(token))
+    : [];
+  const baseTokens = direct.length > 0 ? direct : fallbackSingle;
+  if (baseTokens.length === 0) return new Map();
+
+  const weights = new Map();
+  const setWeight = (token, weight) => {
+    const prev = weights.get(token) ?? 0;
+    if (weight > prev) weights.set(token, weight);
+  };
+  const synonymWeight =
+    typeof options.synonymWeight === 'number' &&
+    Number.isFinite(options.synonymWeight) &&
+    options.synonymWeight >= 0
+      ? options.synonymWeight
+      : SYNONYM_WEIGHT;
+  const expandSynonyms = options.expandSynonyms !== false;
+  for (const token of baseTokens) setWeight(token, 1);
+  if (expandSynonyms && synonymWeight > 0) {
+    for (const token of baseTokens) {
+      const aliases = SYNONYM_ALIASES.get(token);
+      if (!aliases) continue;
+      for (const alias of aliases) setWeight(alias, synonymWeight);
+    }
+  }
+  return weights;
 }
 
 const FIELD_ORDER = ['name', 'title', 'triggers', 'purpose', 'type', 'invocation'];
@@ -201,17 +349,10 @@ function compareStrings(a, b) {
  * @returns {{card: object, score: number, matchedTerms: string[], reason: string}[]}
  */
 export function retrieveCapabilities(indexOrCapabilities, requestText, options = {}) {
-  const queryTokens = [];
-  const seenQuery = new Set();
-  for (const token of tokenize(requestText)) {
-    if (!seenQuery.has(token)) {
-      seenQuery.add(token);
-      queryTokens.push(token);
-    }
-  }
-  if (queryTokens.length === 0) return [];
-
   const opts = options && typeof options === 'object' ? options : {};
+  const queryWeights = buildQueryWeights(requestText, opts);
+  const queryTokens = [...queryWeights.keys()];
+  if (queryTokens.length === 0) return [];
   const topK = normalizeIntegerOption(opts.topK, DEFAULT_TOP_K);
   if (topK === 0) return [];
   const minScore =
@@ -262,7 +403,7 @@ export function retrieveCapabilities(indexOrCapabilities, requestText, options =
         }
       }
       if (fieldScore > 0) {
-        const contribution = idf * fieldScore;
+        const contribution = idf * fieldScore * queryWeights.get(token);
         rawScore += contribution;
         matches.push({ term: token, contribution });
       }
