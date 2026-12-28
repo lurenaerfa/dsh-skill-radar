@@ -31,6 +31,10 @@ const PROFILE = process.env.TP_TEST_PROFILE || 'tp-test';
 const EVIDENCE_DIR = path.join(ROOT, 'evidence');
 const OVERLAY_PATH = path.join(ROOT, '.test-profile', 'e2e-overlay.generated.yml');
 const FIXED_NOW = '2026-01-01T00:00:00.000Z';
+const THEME = process.env.TP_E2E_THEME === 'dark' ? 'dark' : 'light';
+const PREFIX = THEME === 'dark' ? 'e2e-dark' : 'e2e';
+const REPORT_PATH = path.join(EVIDENCE_DIR, `${PREFIX}-report.json`);
+const EVENTS_COPY_PATH = path.join(EVIDENCE_DIR, `${PREFIX}-events.jsonl`);
 
 function findDefaultCli() {
   const explicit = process.env.DSH_CLI;
@@ -243,6 +247,70 @@ function visibleToggleScope() {
   return toggle ? toggle.getAttribute('data-tp-toggle-scope') : null;
 }
 
+async function measureContrast(page, selectors) {
+  return page.evaluate((list) => {
+    function parseColor(value) {
+      const match = String(value || '').match(/rgba?\(([^)]+)\)/i);
+      if (!match) return null;
+      const parts = match[1].split(',').map((part) => parseFloat(part));
+      if (parts.length < 3 || parts.some((n) => !Number.isFinite(n))) return null;
+      return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
+    }
+    function blend(fg, bg) {
+      const alpha = fg.a;
+      return {
+        r: fg.r * alpha + bg.r * (1 - alpha),
+        g: fg.g * alpha + bg.g * (1 - alpha),
+        b: fg.b * alpha + bg.b * (1 - alpha),
+        a: 1,
+      };
+    }
+    function channel(value) {
+      const s = value / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    }
+    function luminance(color) {
+      return 0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b);
+    }
+    function ratioFor(el) {
+      const style = getComputedStyle(el);
+      const fgRaw = parseColor(style.color);
+      if (!fgRaw) return null;
+      const bodyBg = parseColor(getComputedStyle(document.body).backgroundColor);
+      let bg = bodyBg && bodyBg.a > 0 ? bodyBg : { r: 255, g: 255, b: 255, a: 1 };
+      if (bg.a < 1) bg = blend(bg, { r: 255, g: 255, b: 255, a: 1 });
+      const layers = [];
+      let node = el;
+      while (node && node.nodeType === 1) {
+        const layer = parseColor(getComputedStyle(node).backgroundColor);
+        if (layer && layer.a > 0) layers.push(layer);
+        node = node.parentElement;
+      }
+      for (let i = layers.length - 1; i >= 0; i -= 1) bg = blend(layers[i], bg);
+      const fg = fgRaw.a < 1 ? blend(fgRaw, bg) : fgRaw;
+      const l1 = luminance(fg);
+      const l2 = luminance(bg);
+      const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      return {
+        ratio: Math.round(ratio * 100) / 100,
+        color: `rgb(${Math.round(fg.r)}, ${Math.round(fg.g)}, ${Math.round(fg.b)})`,
+        background: `rgb(${Math.round(bg.r)}, ${Math.round(bg.g)}, ${Math.round(bg.b)})`,
+      };
+    }
+    const out = {};
+    for (const [name, selector] of Object.entries(list)) {
+      const el = [...document.querySelectorAll(selector)]
+        .find((candidate) => candidate.offsetWidth > 0 || candidate.offsetHeight > 0);
+      if (!el) {
+        out[name] = { missing: true, selector };
+        continue;
+      }
+      out[name] = ratioFor(el) ?? { missing: true, selector };
+    }
+    return out;
+  }, selectors);
+}
+
 async function main() {
   fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
   ensureProfile();
@@ -251,6 +319,7 @@ async function main() {
 
   const report = {
     startedAt: new Date().toISOString(),
+    theme: THEME,
     profile: PROFILE,
     testHome: path.relative(ROOT, TEST_HOME).split(path.sep).join('/'),
     overlayCapabilityDirs: Object.fromEntries(
@@ -262,6 +331,7 @@ async function main() {
     events: {},
     session: {},
     index: {},
+    contrast: {},
     browserConsoleErrors: [],
   };
 
@@ -293,6 +363,9 @@ async function main() {
     });
     const page = await browser.newPage();
     await page.setViewport({ width: 1440, height: 1100 });
+    if (THEME === 'dark') {
+      await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
+    }
     const consoleErrors = [];
     page.on('console', (msg) => {
       if (msg.type() === 'error') consoleErrors.push(msg.text());
@@ -301,6 +374,8 @@ async function main() {
 
     await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
     await new Promise((resolve) => setTimeout(resolve, 2000));
+    const darkActive = await page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'));
+    if (THEME === 'dark') assert.equal(darkActive, true, 'dark color scheme was not activated by DSH');
     // Dismiss the preview notice and the optional account sign-in dialog that
     // an isolated, credential-less profile may show over the usable composer.
     await page.evaluate(() => {
@@ -326,7 +401,7 @@ async function main() {
     }
     await page.keyboard.press('Escape').catch(() => {});
     await new Promise((resolve) => setTimeout(resolve, 500));
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'e2e-01-home.png') });
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, `${PREFIX}-01-home.png`) });
 
     await waitFor(async () => (await page.evaluate(visibleToggleScope)) !== null, { timeoutMs: 15000, label: 'visible teleprompter toggle' });
     const initialScope = await page.evaluate(visibleToggleScope);
@@ -340,7 +415,7 @@ async function main() {
     report.checks.toggleVisibleInitially = true;
     report.checks.initialToggleScope = initialScope;
     report.checks.composerTakeover = true;
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'e2e-02-composer-on.png') });
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, `${PREFIX}-02-composer-on.png`) });
 
     const requestText = '用 TDD 修复这个排序函数的 bug，先写一个失败测试';
     const marker = '\n\n- E2E_MARKER: keep this line';
@@ -401,7 +476,23 @@ async function main() {
     } else {
       report.checks.tddSelected = null;
     }
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'e2e-03-sidebar-draft.png') });
+    const readyContrast = await measureContrast(page, {
+      composerHint: '.dsh-tp-composer-hint',
+      sendButton: '[data-tp-send]',
+      toggleLabelOn: '.dsh-tp-toggle[data-tp-enabled="true"] .dsh-tp-toggle-label',
+      toggleStateOn: '.dsh-tp-toggle[data-tp-enabled="true"] .dsh-tp-toggle-state',
+      panelMeta: '[data-tp-meta]',
+      draftEditor: '[data-tp-draft]',
+      adoptButton: '[data-tp-adopt]',
+      capabilityMeta: '[data-tp-capability-id] .dsh-tp-capability-meta',
+    });
+    for (const [name, value] of Object.entries(readyContrast)) {
+      assert.ok(!value.missing, `contrast target missing: ${name}`);
+      assert.ok(value.ratio >= 4.5, `contrast below 4.5 for ${name} (${THEME}): ${JSON.stringify(value)}`);
+    }
+    report.contrast.ready = readyContrast;
+    report.checks.readyContrastAA = true;
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, `${PREFIX}-03-sidebar-draft.png`) });
 
     const sessionLogPath = findSessionLog(sessionId);
     assert.ok(sessionLogPath, 'session log file not found');
@@ -437,6 +528,40 @@ async function main() {
     await page.type('[data-tp-draft]', marker);
     const editedDraft = await page.$eval('[data-tp-draft]', (el) => el.value);
     assert.ok(editedDraft.includes('E2E_MARKER'), 'edited marker missing from draft');
+
+    // Copy failure must surface a single clear error in the panel (not in the
+    // composer), remain recoverable, and log no copied event.
+    await page.evaluate(() => {
+      window.__tpOriginalClipboardWrite = navigator.clipboard.writeText.bind(navigator.clipboard);
+      Object.defineProperty(navigator.clipboard, 'writeText', {
+        configurable: true,
+        value: async () => { throw new Error('Clipboard unavailable for E2E error check'); },
+      });
+    });
+    await page.click('[data-tp-copy]');
+    const copyErrorText = await waitFor(async () => {
+      const value = await page.evaluate(() => document.querySelector('[data-tp-panel] [data-tp-error]')?.innerText ?? '');
+      return value.includes('Clipboard unavailable for E2E error check') ? value : null;
+    }, { timeoutMs: 5000, label: 'copy failure feedback' });
+    assert.ok(copyErrorText.length > 0);
+    const composerErrorCount = await page.evaluate(() => document.querySelectorAll('[data-tp-composer-error]').length);
+    assert.equal(composerErrorCount, 0, 'copy failure duplicated into composer while panel has a draft');
+    assert.equal(readJsonl(eventsPath).filter((e) => e.type === 'draft_copied').length, 0, 'failed copy must not log draft_copied');
+    const errorContrast = await measureContrast(page, { panelError: '[data-tp-panel] [data-tp-error]' });
+    assert.ok(!errorContrast.panelError.missing, 'error contrast target missing');
+    assert.ok(errorContrast.panelError.ratio >= 4.5, `error contrast below 4.5 (${THEME}): ${JSON.stringify(errorContrast.panelError)}`);
+    report.contrast.error = errorContrast;
+    report.checks.copyFailureFeedback = true;
+    report.checks.errorContrastAA = true;
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, `${PREFIX}-03b-copy-error.png`) });
+    await page.evaluate(() => {
+      Object.defineProperty(navigator.clipboard, 'writeText', {
+        configurable: true,
+        writable: true,
+        value: window.__tpOriginalClipboardWrite,
+      });
+    });
+
     await page.click('[data-tp-copy]');
     const copyEvent = await waitFor(() => {
       const copied = readJsonl(eventsPath).filter((e) => e.type === 'draft_copied');
@@ -448,6 +573,7 @@ async function main() {
       return text.includes('已复制') || text.includes('Copied');
     });
     assert.ok(copyFeedback, 'copy feedback not shown');
+    assert.equal(await page.evaluate(() => document.querySelectorAll('[data-tp-panel] [data-tp-error]').length), 0, 'copy error was not cleared after success');
     report.checks.copyWorks = true;
 
     const beforeAdoptSession = readSessionEvents(sessionLogPath);
@@ -525,7 +651,37 @@ async function main() {
       hasAdoptedHint: document.querySelector('[data-tp-panel]')?.innerText.includes('已发送并执行') || document.querySelector('[data-tp-panel]')?.innerText.includes('跳过提词器改写'),
     }));
     report.checks.panelAdoptedStatus = panelAdopted;
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'e2e-04-adopted.png') });
+    const adoptedContrast = await measureContrast(page, {
+      adoptedBadge: '[data-tp-badge="adopted"]',
+      adoptedToggleLabel: '.dsh-tp-toggle[data-tp-enabled="true"] .dsh-tp-toggle-label',
+      adoptedDraft: '[data-tp-draft]',
+    });
+    for (const [name, value] of Object.entries(adoptedContrast)) {
+      assert.ok(!value.missing, `contrast target missing after adopt: ${name}`);
+      assert.ok(value.ratio >= 4.5, `contrast below 4.5 after adopt for ${name} (${THEME}): ${JSON.stringify(value)}`);
+    }
+    report.contrast.adopted = adoptedContrast;
+    report.checks.adoptedContrastAA = true;
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, `${PREFIX}-04-adopted.png`) });
+
+    // Turning the toggle off must restore the native composer and expose the
+    // dock toggle in an active session, without another prompt or draft call.
+    await page.evaluate(() => {
+      const toggle = [...document.querySelectorAll('[data-tp-toggle]')]
+        .find((el) => el.offsetWidth > 0 || el.offsetHeight > 0);
+      toggle.click();
+    });
+    await waitFor(async () => (await page.evaluate(visibleToggleScope)) === 'dock', { timeoutMs: 10000, label: 'dock toggle after disabling' });
+    await waitFor(async () => (await page.evaluate(() => document.querySelector('[data-tp-composer]') === null)), { timeoutMs: 5000, label: 'native composer restored' });
+    const eventsAfterOff = readJsonl(eventsPath);
+    assert.equal(eventsAfterOff.filter((e) => e.type === 'teleprompter_toggled').at(-1)?.enabled, false, 'toggle-off event missing');
+    assert.equal(eventsAfterOff.filter((e) => e.type === 'draft_requested').length, 2, 'toggle-off must not generate a draft');
+    const sessionAfterOff = readSessionEvents(sessionLogPath);
+    assert.equal(sessionAfterOff.filter((e) => e.type === 'user/message' && e.data?.source?.kind === 'user').length, 1, 'toggle-off must not send a prompt');
+    report.checks.dockToggleVisibleWhenOff = true;
+    report.checks.nativeComposerRestored = true;
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, `${PREFIX}-05-toggle-off-dock.png`) });
+    report.events.counts.teleprompterToggled = eventsAfterOff.filter((e) => e.type === 'teleprompter_toggled').length;
 
     // Index integrity: persisted index verifies, sources exist, deterministic rebuild is stable.
     const nativeToolsPath = path.join(TEST_HOME, 'teleprompter', 'native-tools.json');
@@ -572,7 +728,7 @@ async function main() {
     if (browser) {
       try {
         const pages = await browser.pages();
-        if (pages.length > 0) await pages.at(-1).screenshot({ path: path.join(EVIDENCE_DIR, 'e2e-failure.png') });
+        if (pages.length > 0) await pages.at(-1).screenshot({ path: path.join(EVIDENCE_DIR, `${PREFIX}-failure.png`) });
       } catch {
         // Best-effort failure capture.
       }
@@ -611,12 +767,12 @@ async function main() {
     try {
       const eventsPath = path.join(TEST_HOME, 'teleprompter', 'events.jsonl');
       if (fs.existsSync(eventsPath)) {
-        fs.copyFileSync(eventsPath, path.join(EVIDENCE_DIR, 'e2e-events.jsonl'));
+        fs.copyFileSync(eventsPath, EVENTS_COPY_PATH);
       }
     } catch {
       // ignore
     }
-    fs.writeFileSync(path.join(EVIDENCE_DIR, 'e2e-report.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
+    fs.writeFileSync(REPORT_PATH, JSON.stringify(report, null, 2) + '\n', 'utf8');
   }
 
   if (failure) {
@@ -626,6 +782,7 @@ async function main() {
   }
   console.log(JSON.stringify({
     ok: report.ok,
+    theme: report.theme,
     maskedWebUrl: report.maskedWebUrl,
     checks: report.checks,
     timings: report.timings,

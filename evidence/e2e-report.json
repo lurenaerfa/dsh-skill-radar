@@ -1,5 +1,6 @@
 {
-  "startedAt": "2026-12-28T07:11:10.765Z",
+  "startedAt": "2026-12-28T07:28:15.291Z",
+  "theme": "light",
   "profile": "tp-test",
   "testHome": ".test-profile/dsh-home",
   "overlayCapabilityDirs": {
@@ -7,15 +8,18 @@
     "sharedToolsDir": "shared-tools",
     "agentPresetsDir": ".agent-presets"
   },
-  "maskedWebUrl": "http://127.0.0.1:57495/?token=[redacted]",
+  "maskedWebUrl": "http://127.0.0.1:62485/?token=[redacted]",
   "checks": {
     "toggleVisibleInitially": true,
     "initialToggleScope": "hero",
     "composerTakeover": true,
     "draftSectionsPresent": true,
     "tddSelected": true,
+    "readyContrastAA": true,
     "zeroSideEffectsBeforeConfirm": true,
     "regenerateWithoutSideEffects": true,
+    "copyFailureFeedback": true,
+    "errorContrastAA": true,
     "copyWorks": true,
     "exactlyOneExecutionAfterAdopt": true,
     "adoptBypassesRewriter": true,
@@ -24,30 +28,33 @@
       "adoptDisabled": true,
       "hasAdoptedHint": true
     },
+    "adoptedContrastAA": true,
+    "dockToggleVisibleWhenOff": true,
+    "nativeComposerRestored": true,
     "indexVerified": true,
     "indexDeterministicRebuild": true
   },
   "timings": {
-    "serverStartMs": 2047,
-    "firstDraftMs": 475
+    "serverStartMs": 2042,
+    "firstDraftMs": 480
   },
   "events": {
     "firstDraft": {
-      "draftId": "draft-49e73bc4-3a6a-41b7-b730-c29f9367b9e3",
+      "draftId": "draft-057af21f-42ee-4fb7-83c5-d962d5af20af",
       "generationMode": "fallback",
       "latencyMs": 5,
-      "indexBuildMs": 426,
-      "totalMs": 434,
+      "indexBuildMs": 421,
+      "totalMs": 428,
       "selectedCapabilityIds": [
         "skill:repo:tdd"
       ],
       "unknownCapabilityReferences": 0,
       "schemaValid": true
     },
-    "regeneratedDraftId": "draft-39dc05da-c964-4fb4-958a-0bdc2ba387d8",
+    "regeneratedDraftId": "draft-085cefc4-c273-492b-badd-754a1d40e1d1",
     "adopt": {
       "count": 1,
-      "draftId": "draft-39dc05da-c964-4fb4-958a-0bdc2ba387d8",
+      "draftId": "draft-085cefc4-c273-492b-badd-754a1d40e1d1",
       "requestIdPresent": true,
       "bypass": true,
       "editDistance": 30,
@@ -59,7 +66,7 @@
       "draftGenerated": 2,
       "draftCopied": 1,
       "draftAdopted": 1,
-      "teleprompterToggled": 1,
+      "teleprompterToggled": 2,
       "sessionEventProbes": 7,
       "sessionEventProbeUserMessages": 1,
       "sessionEventProbeTurnStarts": 1
@@ -110,11 +117,79 @@
     "deterministicRebuild": true,
     "nativeToolsSnapshotCount": 33
   },
+  "contrast": {
+    "ready": {
+      "composerHint": {
+        "ratio": 5.8,
+        "color": "rgb(97, 102, 107)",
+        "background": "rgb(255, 255, 255)"
+      },
+      "sendButton": {
+        "ratio": 18.9,
+        "color": "rgb(255, 255, 255)",
+        "background": "rgb(15, 17, 21)"
+      },
+      "toggleLabelOn": {
+        "ratio": 16.04,
+        "color": "rgb(15, 17, 21)",
+        "background": "rgb(228, 237, 253)"
+      },
+      "toggleStateOn": {
+        "ratio": 4.92,
+        "color": "rgb(97, 102, 107)",
+        "background": "rgb(228, 237, 253)"
+      },
+      "panelMeta": {
+        "ratio": 5.8,
+        "color": "rgb(97, 102, 107)",
+        "background": "rgb(255, 255, 255)"
+      },
+      "draftEditor": {
+        "ratio": 18.9,
+        "color": "rgb(15, 17, 21)",
+        "background": "rgb(255, 255, 255)"
+      },
+      "adoptButton": {
+        "ratio": 18.9,
+        "color": "rgb(255, 255, 255)",
+        "background": "rgb(15, 17, 21)"
+      },
+      "capabilityMeta": {
+        "ratio": 5.8,
+        "color": "rgb(97, 102, 107)",
+        "background": "rgb(255, 255, 255)"
+      }
+    },
+    "error": {
+      "panelError": {
+        "ratio": 18.9,
+        "color": "rgb(15, 17, 21)",
+        "background": "rgb(255, 255, 255)"
+      }
+    },
+    "adopted": {
+      "adoptedBadge": {
+        "ratio": 18.9,
+        "color": "rgb(15, 17, 21)",
+        "background": "rgb(255, 255, 255)"
+      },
+      "adoptedToggleLabel": {
+        "ratio": 16.04,
+        "color": "rgb(15, 17, 21)",
+        "background": "rgb(228, 237, 253)"
+      },
+      "adoptedDraft": {
+        "ratio": 5.8,
+        "color": "rgb(97, 102, 107)",
+        "background": "rgb(255, 255, 255)"
+      }
+    }
+  },
   "browserConsoleErrors": [],
-  "completedAt": "2026-12-28T07:11:22.532Z",
+  "completedAt": "2026-12-28T07:28:27.197Z",
   "ok": true,
   "serverLog": {
-    "stdout": "dsh web: http://127.0.0.1:57495/?token=[redacted]\n",
+    "stdout": "dsh web: http://127.0.0.1:62485/?token=[redacted]\n",
     "stderr": "",
     "exitCode": 1
   }

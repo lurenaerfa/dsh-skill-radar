@@ -1,0 +1,196 @@
+{
+  "startedAt": "2026-12-28T07:27:59.358Z",
+  "theme": "dark",
+  "profile": "tp-test",
+  "testHome": ".test-profile/dsh-home",
+  "overlayCapabilityDirs": {
+    "skillRepoDir": "skill-repo",
+    "sharedToolsDir": "shared-tools",
+    "agentPresetsDir": ".agent-presets"
+  },
+  "maskedWebUrl": "http://127.0.0.1:52045/?token=[redacted]",
+  "checks": {
+    "toggleVisibleInitially": true,
+    "initialToggleScope": "hero",
+    "composerTakeover": true,
+    "draftSectionsPresent": true,
+    "tddSelected": true,
+    "readyContrastAA": true,
+    "zeroSideEffectsBeforeConfirm": true,
+    "regenerateWithoutSideEffects": true,
+    "copyFailureFeedback": true,
+    "errorContrastAA": true,
+    "copyWorks": true,
+    "exactlyOneExecutionAfterAdopt": true,
+    "adoptBypassesRewriter": true,
+    "panelAdoptedStatus": {
+      "status": "adopted",
+      "adoptDisabled": true,
+      "hasAdoptedHint": true
+    },
+    "adoptedContrastAA": true,
+    "dockToggleVisibleWhenOff": true,
+    "nativeComposerRestored": true,
+    "indexVerified": true,
+    "indexDeterministicRebuild": true
+  },
+  "timings": {
+    "serverStartMs": 2042,
+    "firstDraftMs": 506
+  },
+  "events": {
+    "firstDraft": {
+      "draftId": "draft-468fde02-f5b3-405f-916a-d93df7e033fb",
+      "generationMode": "fallback",
+      "latencyMs": 5,
+      "indexBuildMs": 441,
+      "totalMs": 450,
+      "selectedCapabilityIds": [
+        "skill:repo:tdd"
+      ],
+      "unknownCapabilityReferences": 0,
+      "schemaValid": true
+    },
+    "regeneratedDraftId": "draft-aa6301db-6937-42ea-a46e-adfdca637c71",
+    "adopt": {
+      "count": 1,
+      "draftId": "draft-aa6301db-6937-42ea-a46e-adfdca637c71",
+      "requestIdPresent": true,
+      "bypass": true,
+      "editDistance": 30,
+      "generatedLength": 554,
+      "adoptedLength": 584
+    },
+    "counts": {
+      "draftRequested": 2,
+      "draftGenerated": 2,
+      "draftCopied": 1,
+      "draftAdopted": 1,
+      "teleprompterToggled": 2,
+      "sessionEventProbes": 7,
+      "sessionEventProbeUserMessages": 1,
+      "sessionEventProbeTurnStarts": 1
+    }
+  },
+  "session": {
+    "baselineEventCount": 4,
+    "afterAdopt": {
+      "newEventTypes": [
+        "agent/inbox/spliced",
+        "turn/start",
+        "agent/inbox/spliced",
+        "step/start",
+        "system/message",
+        "user/message",
+        "user/message",
+        "user/message",
+        "user/message",
+        "request/header",
+        "request/context",
+        "session/title",
+        "session/title-llm-request",
+        "assistant/attempt",
+        "step/end",
+        "turn/end"
+      ],
+      "userMessagesWithSourceUser": 1,
+      "turnStarts": 1,
+      "toolCalls": 0,
+      "totalEventsBefore": 4,
+      "totalEventsAfter": 20
+    }
+  },
+  "index": {
+    "verified": 109,
+    "invalid": 0,
+    "recommendable": 90,
+    "nonRecommendable": 19,
+    "byType": {
+      "skill": 67,
+      "shared-tool": 1,
+      "native-tool": 33,
+      "preset": 8,
+      "prompt-template": 0
+    },
+    "allSourcePathsExist": true,
+    "verifyInvalid": 0,
+    "deterministicRebuild": true,
+    "nativeToolsSnapshotCount": 33
+  },
+  "contrast": {
+    "ready": {
+      "composerHint": {
+        "ratio": 10.42,
+        "color": "rgb(207, 211, 214)",
+        "background": "rgb(35, 35, 36)"
+      },
+      "sendButton": {
+        "ratio": 11.57,
+        "color": "rgb(53, 54, 56)",
+        "background": "rgb(249, 250, 251)"
+      },
+      "toggleLabelOn": {
+        "ratio": 9.79,
+        "color": "rgb(249, 250, 251)",
+        "background": "rgb(52, 65, 91)"
+      },
+      "toggleStateOn": {
+        "ratio": 6.79,
+        "color": "rgb(207, 211, 214)",
+        "background": "rgb(52, 65, 91)"
+      },
+      "panelMeta": {
+        "ratio": 12.11,
+        "color": "rgb(207, 211, 214)",
+        "background": "rgb(21, 21, 23)"
+      },
+      "draftEditor": {
+        "ratio": 17.45,
+        "color": "rgb(249, 250, 251)",
+        "background": "rgb(21, 21, 23)"
+      },
+      "adoptButton": {
+        "ratio": 11.57,
+        "color": "rgb(53, 54, 56)",
+        "background": "rgb(249, 250, 251)"
+      },
+      "capabilityMeta": {
+        "ratio": 9.25,
+        "color": "rgb(207, 211, 214)",
+        "background": "rgb(44, 44, 46)"
+      }
+    },
+    "error": {
+      "panelError": {
+        "ratio": 13.34,
+        "color": "rgb(249, 250, 251)",
+        "background": "rgb(44, 44, 46)"
+      }
+    },
+    "adopted": {
+      "adoptedBadge": {
+        "ratio": 13.34,
+        "color": "rgb(249, 250, 251)",
+        "background": "rgb(44, 44, 46)"
+      },
+      "adoptedToggleLabel": {
+        "ratio": 9.79,
+        "color": "rgb(249, 250, 251)",
+        "background": "rgb(52, 65, 91)"
+      },
+      "adoptedDraft": {
+        "ratio": 12.11,
+        "color": "rgb(207, 211, 214)",
+        "background": "rgb(21, 21, 23)"
+      }
+    }
+  },
+  "browserConsoleErrors": [],
+  "completedAt": "2026-12-28T07:28:11.332Z",
+  "ok": true,
+  "serverLog": {
+    "stdout": "dsh web: http://127.0.0.1:52045/?token=[redacted]\n",
+    "stderr": "",
+    "exitCode": 1
+  }
+}
