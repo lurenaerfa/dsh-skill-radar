@@ -450,3 +450,84 @@ test('apply: collectEvents=false keeps the event log completely off (no files or
 
   runAllCleanups(fake.state);
 });
+
+test('apply: native tools come from the live agent scope, then preset scope, not unscoped only', async (t) => {
+  const tmp = makeTmpDir(t);
+  const dataDir = path.join(tmp, 'teleprompter');
+  const toolSource = path.join(tmp, 'tool-source.js');
+  fs.writeFileSync(toolSource, '// fixture tool source\n');
+  const agent = { id: 'sess-a', session: { id: 'sess-a' } };
+  const presetKey = { preset: true };
+  const agentTools = [{ name: 'agent_scoped_tool', description: 'Agent scoped tool', parameters: { type: 'object' }, sourcePath: toolSource }];
+  const presetTools = [{ name: 'preset_scoped_tool', description: 'Preset scoped tool', parameters: { type: 'object' }, sourcePath: toolSource }];
+  const unscopedTools = [{ name: 'unscoped_tool', description: 'Unscoped tool', parameters: { type: 'object' }, sourcePath: toolSource }];
+  const getAllScopes = [];
+  let leaseDisposed = 0;
+  const toolsService = {
+    getAll(scope) {
+      if (scope !== undefined) getAllScopes.push(scope);
+      if (scope === agent) return agentTools;
+      if (scope === presetKey) return presetTools;
+      return unscopedTools;
+    },
+    execute() { throw new Error('tools.execute must not be called'); },
+  };
+  const services = {
+    logger: { info() {}, warn() {}, error() {} },
+    tools: toolsService,
+    agents: { get(id) { return id === 'sess-a' ? agent : undefined; } },
+    agentPresets: {
+      async acquireScope() {
+        return {
+          key: presetKey,
+          async [Symbol.asyncDispose]() { leaseDisposed += 1; },
+        };
+      },
+    },
+    sessions: { get(id) { return { id, seq: 1 }; } },
+    connection: { rpc: { handle(channel, handler) { channels.set(channel, handler); return () => channels.delete(channel); } } },
+    webServer: {},
+  };
+  const channels = new Map();
+  const cleanups = [];
+  const effect = (fn) => {
+    const cleanup = fn();
+    if (typeof cleanup === 'function') cleanups.push(cleanup);
+    return cleanup ?? (() => {});
+  };
+  const ctx = {
+    logger: services.logger,
+    get(key) { return services[key]; },
+    effect,
+    on() { return () => {}; },
+    inject(names, callback) {
+      const scope = {
+        ...services,
+        effect,
+        get(key) { return services[key]; },
+      };
+      const result = callback(scope);
+      return typeof result === 'function' ? result : () => {};
+    },
+  };
+  apply(ctx, hostFixtureConfig(dataDir));
+  const handler = channels.get('/teleprompter');
+  assert.equal(typeof handler, 'function');
+  const owner = { principal: { kind: 'owner' } };
+
+  const first = await handler('generate', { sessionId: 'sess-a', requestText: '用 demo-skill 写测试' }, undefined, owner);
+  assert.equal(first.ok, true, `generate failed: ${JSON.stringify(first)}`);
+  let persisted = JSON.parse(fs.readFileSync(path.join(dataDir, 'index.json'), 'utf8'));
+  assert.ok(persisted.capabilities.some((c) => c.id === 'tool:native:agent_scoped_tool'));
+  assert.ok(!persisted.capabilities.some((c) => c.id === 'tool:native:unscoped_tool'));
+  assert.ok(getAllScopes.includes(agent));
+
+  const second = await handler('generate', { sessionId: 'sess-b', requestText: '用 demo-skill 写测试' }, undefined, owner);
+  assert.equal(second.ok, true, `generate failed: ${JSON.stringify(second)}`);
+  persisted = JSON.parse(fs.readFileSync(path.join(dataDir, 'index.json'), 'utf8'));
+  assert.ok(persisted.capabilities.some((c) => c.id === 'tool:native:preset_scoped_tool'));
+  assert.ok(getAllScopes.includes(presetKey));
+  assert.ok(leaseDisposed >= 1);
+
+  for (const cleanup of cleanups) assert.doesNotThrow(() => cleanup());
+});

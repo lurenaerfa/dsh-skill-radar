@@ -132,6 +132,85 @@ export function apply(ctx, config = {}) {
       );
     });
 
+    // Session-scoped native tools: prefer the live Agent's selected tool root,
+    // then the session/default Agent preset, then the unscoped view. The
+    // unscoped view alone misses preset-mounted tools (read/write/pwsh/...).
+    ctx.inject(['tools', 'agents', 'agentPresets', 'sessions'], (scope) => {
+      runEffect(
+        scope,
+        () => {
+          runtime.setNativeToolsProvider(async (sessionId) => {
+            const toolService = scope.tools
+              ?? (typeof scope.get === 'function' ? scope.get('tools') : undefined);
+            if (!toolService || typeof toolService.getAll !== 'function') return [];
+            let fallback = [];
+            try {
+              fallback = toolService.getAll() ?? [];
+            } catch {
+              fallback = [];
+            }
+            try {
+              const agents = scope.agents
+                ?? (typeof scope.get === 'function' ? scope.get('agents') : undefined);
+              const live = sessionId && typeof agents?.get === 'function'
+                ? agents.get(sessionId)
+                : undefined;
+              if (live !== undefined) {
+                const visible = toolService.getAll(live);
+                if (Array.isArray(visible) && visible.length > 0) return visible;
+              }
+            } catch {
+              // Fall through to the preset scope.
+            }
+            try {
+              const presets = scope.agentPresets
+                ?? (typeof scope.get === 'function' ? scope.get('agentPresets') : undefined);
+              if (presets && typeof presets.acquireScope === 'function') {
+                let presetId;
+                try {
+                  const sessions = scope.sessions
+                    ?? (typeof scope.get === 'function' ? scope.get('sessions') : undefined);
+                  const session = sessionId && typeof sessions?.get === 'function'
+                    ? sessions.get(sessionId)
+                    : undefined;
+                  if (session && typeof presets.presetForSession === 'function') {
+                    presetId = presets.presetForSession(session) ?? undefined;
+                  }
+                } catch {
+                  presetId = undefined;
+                }
+                let lease;
+                try {
+                  lease = presetId === undefined
+                    ? await presets.acquireScope()
+                    : await presets.acquireScope(presetId);
+                  if (lease && lease.key !== undefined) {
+                    const visible = toolService.getAll(lease.key);
+                    if (Array.isArray(visible) && visible.length > 0) return visible;
+                  }
+                } finally {
+                  if (lease && typeof lease[Symbol.asyncDispose] === 'function') {
+                    try {
+                      await lease[Symbol.asyncDispose]();
+                    } catch {
+                      // Disposing a read lease is best-effort.
+                    }
+                  }
+                }
+              }
+            } catch {
+              // Fall through to the unscoped view.
+            }
+            return fallback;
+          });
+          return () => {
+            runtime.setNativeToolsProvider(() => []);
+          };
+        },
+        'teleprompter: scoped native tools',
+      );
+    });
+
     // Authenticated RPC channel under /teleprompter.
     ctx.inject(['connection', 'webServer'], (scope) => {
       const handler = createTeleprompterRpcHandler(runtime);

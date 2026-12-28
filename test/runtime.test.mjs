@@ -1537,3 +1537,23 @@ test('collectLlmStream: exported helper collects text and usage from raw chunks'
   const result = await collectLlmStream(stream);
   assert.deepEqual(result, { text: 'hi', usage: { inputTokens: 1, outputTokens: 2 } });
 });
+
+test('resolveHostConfig prefers the unpacked app sibling when DSH_INSTALL_DIR points inside app.asar', (t) => {
+  const tmp = makeTmpDir(t, 'dsh-tp-install-');
+  const asarDsh = path.join(tmp, 'resources', 'app.asar', 'dsh');
+  const unpackedDsh = path.join(tmp, 'resources', 'app', 'dsh');
+  fs.mkdirSync(asarDsh, { recursive: true });
+  fs.mkdirSync(unpackedDsh, { recursive: true });
+  const resolved = resolveHostConfig({}, {
+    DSH_HOME: path.join(tmp, '.dsh'),
+    DSH_INSTALL_DIR: asarDsh,
+  });
+  assert.equal(path.normalize(resolved.dshInstallDir), path.normalize(unpackedDsh));
+  // If no unpacked sibling exists, keep the requested path.
+  const missingAsar = path.join(tmp, 'resources2', 'app.asar', 'dsh');
+  const kept = resolveHostConfig({}, {
+    DSH_HOME: path.join(tmp, '.dsh'),
+    DSH_INSTALL_DIR: missingAsar,
+  });
+  assert.equal(path.normalize(kept.dshInstallDir), path.normalize(missingAsar));
+});

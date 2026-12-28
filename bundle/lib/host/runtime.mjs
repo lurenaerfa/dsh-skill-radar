@@ -106,6 +106,18 @@ function logWarn(logger, message) {
   }
 }
 
+function preferUnpackedInstallDir(dir) {
+  if (typeof dir !== 'string' || dir.length === 0) return dir;
+  if (!/app\.asar([\\/])/i.test(dir)) return dir;
+  const unpacked = dir.replace(/app\.asar([\\/])/i, 'app$1');
+  try {
+    if (fs.existsSync(unpacked)) return unpacked;
+  } catch {
+    // Keep the original path when the sibling cannot be inspected.
+  }
+  return dir;
+}
+
 export function resolveHostConfig(config = {}, env = process.env) {
   const cfg = config && typeof config === 'object' && !Array.isArray(config) ? config : {};
   const sourceEnv = env && typeof env === 'object' ? env : {};
@@ -113,7 +125,7 @@ export function resolveHostConfig(config = {}, env = process.env) {
   const collectEvents = cfg.collectEvents ?? (cfg.logging === false ? false : true);
   const resolved = {
     dshHome,
-    dshInstallDir: cfg.dshInstallDir ?? sourceEnv.DSH_INSTALL_DIR ?? null,
+    dshInstallDir: preferUnpackedInstallDir(cfg.dshInstallDir ?? sourceEnv.DSH_INSTALL_DIR ?? null),
     profileDir: cfg.profileDir ?? sourceEnv.DSH_PROFILE_DIR ?? null,
     dataDir: cfg.dataDir ?? path.join(dshHome, 'teleprompter'),
     collectEvents,
@@ -388,9 +400,28 @@ export function createTeleprompterRuntime(deps = {}) {
     }
   }
 
-  async function resolveNativeTools() {
+  function persistNativeTools(nativeTools) {
+    const dataDir = resolvedConfig.dataDir;
+    if (!dataDir) return;
+    const target = path.join(dataDir, 'native-tools.json');
+    const tmpPath = `${target}.tmp-${process.pid}-${Date.now()}`;
     try {
-      const raw = await nativeToolsProvider();
+      fsImpl.mkdirSync(dataDir, { recursive: true });
+      fsImpl.writeFileSync(tmpPath, JSON.stringify(nativeTools, null, 2), 'utf8');
+      fsImpl.renameSync(tmpPath, target);
+    } catch (error) {
+      try {
+        if (typeof fsImpl.unlinkSync === 'function') fsImpl.unlinkSync(tmpPath);
+      } catch {
+        // Best-effort temp cleanup only.
+      }
+      logWarn(logger, `native tools snapshot persistence failed: ${sanitizeErrorMessage(error?.message, 200)}`);
+    }
+  }
+
+  async function resolveNativeTools(sessionId) {
+    try {
+      const raw = await nativeToolsProvider(sessionId);
       return normalizeNativeTools(raw);
     } catch (error) {
       logWarn(logger, `native tools provider failed: ${sanitizeErrorMessage(error?.message, 200)}`);
@@ -464,7 +495,7 @@ export function createTeleprompterRuntime(deps = {}) {
 
     try {
       const indexBuildStartedAt = Date.now();
-      const nativeTools = await resolveNativeTools();
+      const nativeTools = await resolveNativeTools(sessionId);
       let index;
       try {
         index = await indexBuilder(coreConfig, { now: now(), nativeTools });
@@ -497,6 +528,7 @@ export function createTeleprompterRuntime(deps = {}) {
 
       if (resolvedConfig.persistIndex && resolvedConfig.dataDir) {
         persistIndex(finalIndex);
+        persistNativeTools(nativeTools);
       }
 
       let llm;
