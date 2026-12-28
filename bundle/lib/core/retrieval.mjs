@@ -36,7 +36,7 @@ const QUERY_STOPWORDS = new Set([
 // below direct matches (see SYNONYM_WEIGHT).
 const SYNONYM_GROUPS_RAW = [
   ['tdd', 'test', 'testing', 'tests', 'red-green-refactor', 'refactor', 'bug', '测试', '测试驱动开发', '红绿', '重构', '失败', '修复'],
-  ['codebase', 'design', 'designing', 'module', 'modules', 'interface', 'architecture', 'seam', 'deep', 'deepening', '模块', '接口', '设计', '架构', '重构', '封装', '边界', '浅层', '耦合', '内聚', '抽象', '分层', '代码', '结构', '可测试'],
+  ['codebase', 'design', 'designing', 'module', 'modules', 'interface', 'architecture', 'seam', 'deep', 'deepening', '模块', '接口', '设计', '架构', '重构', '封装', '边界', '浅层', '耦合', '内聚', '抽象', '分层', '代码', '结构'],
   ['grill', 'grilling', 'question', 'challenge', 'stress', 'plan', 'decision', 'idea', '拷问', '质疑', '挑战', '审问', '追问', '漏洞', '假设', '方案', '决策', '思路', '想法', '批判', '压力', '风险', '拆解', '问题'],
   ['writing', 'write', 'agents', 'agent', 'skills', 'skill', 'instructions', 'guidelines', 'prose', 'documentation', '规范', '写作', '撰写', '编写', '说明', '文档', '指令', '提示词', '组织', '文字', '文案', '代理', '可读', '技能'],
   ['creator', 'influencer', 'blogger', 'due', 'diligence', 'dd', '社媒', '社交媒体', '达人', '博主', '网红', '创作者', '尽调', '账号', '粉丝', '真实性', '证据', '带货', '公开页', '采集', '数据'],

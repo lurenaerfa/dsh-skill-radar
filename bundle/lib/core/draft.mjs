@@ -679,6 +679,12 @@ export function buildFallbackDraft(requestText, candidates, options = {}) {
       ? Math.max(0, Math.floor(opts.fallbackMaxCapabilities))
       : 2;
   const maxSelect = Math.min(maxAllowed, requestedFallbackMax);
+  const relativeMin =
+    typeof opts.fallbackRelativeMin === 'number' &&
+    Number.isFinite(opts.fallbackRelativeMin) &&
+    opts.fallbackRelativeMin >= 0
+      ? opts.fallbackRelativeMin
+      : 0.3;
 
   const normalized = [];
   const seen = new Set();
@@ -701,9 +707,12 @@ export function buildFallbackDraft(requestText, candidates, options = {}) {
     }
   }
 
-  const eligible = normalized
+  const aboveMin = normalized
     .filter((item) => item.score >= minScore)
-    .sort((a, b) => b.score - a.score || compareIds(a.card.id, b.card.id))
+    .sort((a, b) => b.score - a.score || compareIds(a.card.id, b.card.id));
+  const topScore = aboveMin.length > 0 ? aboveMin[0].score : 0;
+  const eligible = aboveMin
+    .filter((item, index) => index === 0 || item.score >= topScore * relativeMin)
     .slice(0, maxSelect);
 
   const selectedCapabilities = eligible.map((item) => {

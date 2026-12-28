@@ -713,6 +713,13 @@ test('buildFallbackDraft: 按阈值与相关性最多选择 2 个能力，低于
     '本地能力索引中没有找到足够相关的已安装能力，未硬凑；如需专用能力请先安装并登记。',
   ]);
 
+  // A weak incidental match must not be appended to a strong primary match.
+  const outlier = buildFallbackDraft('用 TDD 修复排序函数的 bug，先写一个失败测试', [
+    { card: byId['tdd'], score: 87.99, matchedTerms: ['tdd', '测试'], reason: 'stub' },
+    { card: byId['skill-repo'], score: 9.21, matchedTerms: ['排序'], reason: 'stub' },
+  ]);
+  assert.deepEqual(outlier.payload.selectedCapabilities.map((c) => c.id), ['tdd']);
+
   const lowered = buildFallbackDraft(
     '降低阈值',
     [{ card: byId['read'], score: 5.99, matchedTerms: ['read'], reason: 'stub' }],
