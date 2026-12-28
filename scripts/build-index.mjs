@@ -5,7 +5,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildCapabilityIndex } from '../bundle/lib/core/capability-index.mjs';
+import { buildCapabilityIndex } from '../lib/core/capability-index.mjs';
 
 const VERSION = '0.1.0';
 

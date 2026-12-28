@@ -11,8 +11,8 @@ import {
   validateDraftText,
   buildFallbackDraft,
   generateDraft,
-} from '../bundle/lib/core/draft.mjs';
-import { retrieveCapabilities } from '../bundle/lib/core/retrieval.mjs';
+} from '../lib/core/draft.mjs';
+import { retrieveCapabilities } from '../lib/core/retrieval.mjs';
 import { getFixtureCards, getFixtureIndex } from './fixtures/retrieval/cards.mjs';
 
 const ALLOWED_CARD_FIELDS = [

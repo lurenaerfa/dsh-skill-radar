@@ -9,7 +9,7 @@ import {
   buildCapabilityIndex,
   resolveReadableInstallDir,
   verifyCapabilityIndex,
-} from '../bundle/lib/core/capability-index.mjs';
+} from '../lib/core/capability-index.mjs';
 
 const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURE_SRC = path.join(TEST_DIR, 'fixtures', 'capabilities');

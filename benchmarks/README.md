@@ -80,4 +80,4 @@ node scripts/eval-retrieval.mjs --benchmark benchmarks/synthetic-holdout.jsonl -
 
 `--native-tools <snapshot.json>` 的格式为对象数组 `{name, description, parameters, sourcePath?}`，用于让 `buildCapabilityIndex({}, { nativeTools })` 产出 `tool:native:<name>` 卡片。不提供时索引仍包含技能/共享工具/预设/提示词模板，但原生工具条目会缺失。
 
-指标口径见 `bundle/lib/core/benchmark.mjs`：`expectedCapabilities` 非空的条目参与 `recallAtK` / `precisionAtK`；`expectedCapabilities` 为空的条目单独统计 `emptyRequests` / `falsePositiveEmptyRequests`；`exactSetMatch` 对全部条目计算；`unknownReferences` 统计返回 id 不在索引中的次数（应为 0）。
+指标口径见 `lib/core/benchmark.mjs`：`expectedCapabilities` 非空的条目参与 `recallAtK` / `precisionAtK`；`expectedCapabilities` 为空的条目单独统计 `emptyRequests` / `falsePositiveEmptyRequests`；`exactSetMatch` 对全部条目计算；`unknownReferences` 统计返回 id 不在索引中的次数（应为 0）。

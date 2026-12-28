@@ -22,10 +22,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
 import puppeteer from 'puppeteer-core';
-import { buildCapabilityIndex, verifyCapabilityIndex } from '../bundle/lib/core/capability-index.mjs';
+import { buildCapabilityIndex, verifyCapabilityIndex } from '../lib/core/capability-index.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BUNDLE_DIR = path.join(ROOT, 'bundle');
+const BUNDLE_DIR = ROOT;
 const TEST_HOME = process.env.TP_TEST_HOME || path.join(ROOT, '.test-profile', 'dsh-home');
 const PROFILE = process.env.TP_TEST_PROFILE || 'tp-test';
 const EVIDENCE_DIR = path.join(ROOT, 'evidence');
@@ -367,13 +367,14 @@ async function main() {
     if (THEME === 'dark') assert.equal(darkActive, true, 'dark color scheme was not activated by DSH');
     // Dismiss the preview notice and the optional account sign-in dialog that
     // an isolated, credential-less profile may show over the usable composer.
-    await page.evaluate(() => {
-      const buttons = [...document.querySelectorAll('button')];
-      const next = buttons.find((b) => b.innerText.trim() === '继续' || b.innerText.trim() === 'Continue');
-      if (next) next.click();
-    });
-    for (let attempt = 0; attempt < 3; attempt += 1) {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
       const closed = await page.evaluate(() => {
+        const next = [...document.querySelectorAll('button')]
+          .find((b) => b.innerText.trim() === '继续' || b.innerText.trim() === 'Continue');
+        if (next) {
+          next.click();
+          return true;
+        }
         const dialogs = [...document.querySelectorAll('[role="dialog"]')];
         let changed = false;
         for (const dialog of dialogs) {
@@ -383,10 +384,18 @@ async function main() {
             changed = true;
           }
         }
+        if (!changed) {
+          const looseClose = [...document.querySelectorAll('button[aria-label="关闭"], button[aria-label="Close"]')]
+            .find((el) => el.offsetWidth > 0 || el.offsetHeight > 0);
+          if (looseClose) {
+            looseClose.click();
+            changed = true;
+          }
+        }
         return changed;
       });
-      if (!closed) break;
       await new Promise((resolve) => setTimeout(resolve, 300));
+      if (!closed && attempt >= 8) break;
     }
     await page.keyboard.press('Escape').catch(() => {});
     await new Promise((resolve) => setTimeout(resolve, 500));

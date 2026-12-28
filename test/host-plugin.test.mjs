@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { apply } from '../bundle/index.js';
+import { apply } from '../index.js';
 
 const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
 const HOST_FIXTURE = path.join(TEST_DIR, 'fixtures', 'host', 'mini-home');

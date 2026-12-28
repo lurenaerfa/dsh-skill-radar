@@ -10,8 +10,8 @@ import {
   createTeleprompterRuntime,
   createTeleprompterRpcHandler,
   TeleprompterError,
-} from '../bundle/lib/host/runtime.mjs';
-import { createLlmCall, collectLlmStream } from '../bundle/lib/host/llm.mjs';
+} from '../lib/host/runtime.mjs';
+import { createLlmCall, collectLlmStream } from '../lib/host/llm.mjs';
 import { getFixtureIndex } from './fixtures/retrieval/cards.mjs';
 
 const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));

@@ -18,7 +18,7 @@ import {
   evaluateRetrievalWithIndex,
   meetsRecallTarget,
   DEFAULT_RECALL_TARGET,
-} from '../bundle/lib/core/benchmark.mjs';
+} from '../lib/core/benchmark.mjs';
 
 const VERSION = '1.0.0';
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -165,7 +165,7 @@ export function loadNativeToolsFile(filePath) {
 async function buildRealIndex(nativeTools) {
   let buildCapabilityIndex;
   try {
-    const capabilityIndex = await import('../bundle/lib/core/capability-index.mjs');
+    const capabilityIndex = await import('../lib/core/capability-index.mjs');
     buildCapabilityIndex = capabilityIndex.buildCapabilityIndex;
   } catch (error) {
     throw new Error(`cannot load capability-index module: ${error.message}`);

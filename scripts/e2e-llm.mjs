@@ -17,7 +17,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import puppeteer from 'puppeteer-core';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BUNDLE_DIR = path.join(ROOT, 'bundle');
+const BUNDLE_DIR = ROOT;
 const TEST_HOME = process.env.TP_TEST_HOME || path.join(ROOT, '.test-profile', 'dsh-home');
 const PROFILE = process.env.TP_TEST_PROFILE || 'tp-test';
 const EVIDENCE_DIR = path.join(ROOT, 'evidence');
@@ -258,7 +258,7 @@ async function main() {
 
     await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
     await new Promise((resolve) => setTimeout(resolve, 2000));
-    for (let i = 0; i < 3; i += 1) {
+    for (let i = 0; i < 10; i += 1) {
       const changed = await page.evaluate(() => {
         const next = [...document.querySelectorAll('button')]
           .find((b) => b.innerText.trim() === '继续' || b.innerText.trim() === 'Continue');
@@ -271,8 +271,8 @@ async function main() {
         }
         return closed;
       });
-      if (!changed) break;
       await new Promise((resolve) => setTimeout(resolve, 300));
+      if (!changed && i >= 8) break;
     }
     await page.keyboard.press('Escape').catch(() => {});
     await new Promise((resolve) => setTimeout(resolve, 400));

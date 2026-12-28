@@ -4,8 +4,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { verifyCapabilityIndex } from '../bundle/lib/core/capability-index.mjs';
-import { resolveHostConfig } from '../bundle/lib/host/runtime.mjs';
+import { verifyCapabilityIndex } from '../lib/core/capability-index.mjs';
+import { resolveHostConfig } from '../lib/host/runtime.mjs';
 
 const VERSION = '0.1.0';
 

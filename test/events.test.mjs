@@ -1,4 +1,4 @@
-// TDD tests for bundle/lib/core/events.mjs
+// TDD tests for lib/core/events.mjs
 // Local JSONL event log: append/read, text redaction, secret redaction,
 // deterministic aggregation (summarizeEvents), and human-readable summary.
 
@@ -14,7 +14,7 @@ import {
   summarizeEvents,
   formatSummaryText,
   MAX_TEXT_LENGTH,
-} from '../bundle/lib/core/events.mjs';
+} from '../lib/core/events.mjs';
 
 function tempDir(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'teleprompter-events-'));

@@ -11,12 +11,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { generateDraft } from '../bundle/lib/core/draft.mjs';
-import { buildCapabilityIndex } from '../bundle/lib/core/capability-index.mjs';
+import { generateDraft } from '../lib/core/draft.mjs';
+import { buildCapabilityIndex } from '../lib/core/capability-index.mjs';
 import {
   loadBenchmarkFile,
   evaluateDrafts,
-} from '../bundle/lib/core/benchmark.mjs';
+} from '../lib/core/benchmark.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const USER_DSH_HOME = process.env.TP_CAPABILITY_DSH_HOME || path.join(os.homedir(), '.dsh');

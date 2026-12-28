@@ -31,7 +31,7 @@ All work is tracked with git. Subagents implement and test slices; the lead revi
 
 ## Test seams (TDD works only at these public boundaries)
 
-### Core library seams (`bundle/lib/core/`)
+### Core library seams (`lib/core/`)
 
 - `buildCapabilityIndex(config, { now })`
   - Returns verified + invalid diagnostics, stable ids/hashes/sort order.
@@ -57,7 +57,7 @@ All work is tracked with git. Subagents implement and test slices; the lead revi
 - `summarizeEvents(events)`
   - Adoption rate, edit volume, abandonment rate, generation latency/tokens, side-effect probes.
 
-### Host/HTTP seams (`bundle/index.js` + `bundle/lib/host/`)
+### Host/HTTP seams (`index.js` + `lib/host/`)
 
 - `createTeleprompterRuntime({ config, indexProvider, llm, tools, now, logger })`
   - Pure-ish runtime for generate/regenerate/event/status operations.
@@ -68,7 +68,7 @@ All work is tracked with git. Subagents implement and test slices; the lead revi
   - Records `user/message`, `turn/start`, `assistant/message`, `tool/result` counts for
     teleprompter-active sessions to prove zero-before-confirm and one-after-adopt.
 
-### Client seams (`bundle/client.js`)
+### Client seams (`client.js`)
 
 - `createSessionInterceptor({ getInput, isEnabled, isBypassing, onIntercept, log })`
   - Wraps the public `SessionInput.submit` method for one session.

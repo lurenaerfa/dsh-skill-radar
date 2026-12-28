@@ -1,4 +1,4 @@
-// TDD tests for bundle/lib/core/benchmark.mjs, synthetic benchmark data,
+// TDD tests for lib/core/benchmark.mjs, synthetic benchmark data,
 // and the two evaluation CLIs (scripts/eval-feedback.mjs, scripts/eval-retrieval.mjs).
 
 import test from 'node:test';
@@ -17,7 +17,7 @@ import {
   evaluateDrafts,
   meetsRecallTarget,
   DEFAULT_RECALL_TARGET,
-} from '../bundle/lib/core/benchmark.mjs';
+} from '../lib/core/benchmark.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 

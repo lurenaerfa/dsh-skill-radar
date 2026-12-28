@@ -1,9 +1,47 @@
 {
-  "name": "dsh-teleprompter-workspace",
+  "name": "@local/dsh-teleprompter",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
-  "description": "Workspace for the phase 1 DSH teleprompter + unified local capability index plugin/bundle.",
+  "description": "Local-first DSH teleprompter: turn a request into an editable, capability-aware instruction draft before execution.",
+  "license": "MIT",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-modules"
+      ]
+    }
+  },
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "test:core": "node --test test/capability-index.test.mjs test/retrieval.test.mjs test/draft.test.mjs test/events.test.mjs test/benchmark.test.mjs test/runtime.test.mjs test/host-plugin.test.mjs test/client-helpers.test.mjs test/client-registration.test.mjs",

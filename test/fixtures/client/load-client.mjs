@@ -1,10 +1,10 @@
-// Loads bundle/client.js in an isolated vm context with a fake DSH ModuleLoader
+// Loads client.js in an isolated vm context with a fake DSH ModuleLoader
 // and fake React. Tests inject fake dependencies instead of touching real DOM/DSH.
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
 
-const CLIENT_PATH = fileURLToPath(new URL('../../../bundle/client.js', import.meta.url))
+const CLIENT_PATH = fileURLToPath(new URL('../../../client.js', import.meta.url))
 
 export function createFakeReact() {
   let hookRuntime = null
@@ -186,7 +186,7 @@ export function loadClientModule(options = {}) {
   sandbox.globalThis = sandbox
   sandbox.self = sandbox
   vm.createContext(sandbox)
-  vm.runInContext(source, sandbox, { filename: 'bundle/client.js' })
+  vm.runInContext(source, sandbox, { filename: 'client.js' })
   if (loaded.length !== 1) throw new Error(`expected one module load, got ${loaded.length}`)
   const definition = loaded[0]
   const requireCalls = []

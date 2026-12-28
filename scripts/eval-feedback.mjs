@@ -13,7 +13,7 @@ import {
   readEventsFile,
   summarizeEvents,
   formatSummaryText,
-} from '../bundle/lib/core/events.mjs';
+} from '../lib/core/events.mjs';
 
 const VERSION = '1.0.0';
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));

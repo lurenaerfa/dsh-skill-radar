@@ -15,16 +15,13 @@
 
 ## 2. 使用方式
 
-1. 安装 bundle（隔离测试 profile 已验证；未改用户 live desktop/acp profile）：
+1. 安装插件（GitHub 公开仓库根目录即 bundle；隔离测试 profile 已验证，未改用户 live desktop/acp profile）：
 
-   ```powershell
-   $env:DSH_HOME = '<isolated-dsh-home>'
-   dsh --profile tp-test --from-default-profile web --help
-   dsh plugin --profile tp-test add "<repo>\bundle"
-   dsh --profile tp-test --no-open --port 0
-   ```
+   - DSH 界面：**Plugins → Add plugin** 粘贴 `github:lurenaerfa/dsh-skill-radar`，安装后点 **Enable now**。
+   - 命令行：`dsh plugin --profile <profile> add "github:lurenaerfa/dsh-skill-radar"`，重启 DSH。
+   - 本地源码：`dsh plugin --profile <profile> add "<clone 目录绝对路径>"`。
 
-   或在 DSH Desktop 的 **Plugins → Add plugin** 中选择 `bundle/` 目录。
+   详见仓库根目录 `README.md` 的「从 GitHub 安装」。
 2. 打开打印的带 token URL，点击输入框下方「提词器」开关（新会话在 hero 工具栏）；状态显示「已开启」。
 3. 输入需求并发送（Enter 或「生成草稿」）→ 右侧边栏打开提词器草稿面板；此时不会执行任务。
 4. 在面板编辑 Markdown 草稿；可「复制」/「重新生成」；点击「采用并执行」后发送一次并显示已采用/已执行提示。
@@ -33,7 +30,7 @@
 
 ## 3. 新增/修改文件（按职责）
 
-- `bundle/`：`package.json`、`cordis.patch.yml`、`index.js`、`client.js`、`locale/{en,zh}.json`、`icon.svg`、`README.md`、`docs/DETAIL.md`、`lib/core/{capability-index,stable-json,retrieval,draft,events,benchmark}.mjs`、`lib/host/{runtime,llm}.mjs`。
+- 仓库根目录（bundle 包）：`package.json`、`cordis.patch.yml`、`index.js`、`client.js`、`locale/{en,zh}.json`、`icon.svg`、`README.md`、`docs/DETAIL.md`、`LICENSE`、`lib/core/{capability-index,stable-json,retrieval,draft,events,benchmark}.mjs`、`lib/host/{runtime,llm}.mjs`。
 - `test/`：10 个测试文件 + 各切片夹具（capabilities/retrieval/client/host/e2e overlay），共 197 个测试。
 - `benchmarks/`：`synthetic-dev.jsonl`（12 条）、`synthetic-holdout.jsonl`（12 条，含 1 条 expected=[]）、`README.md`（明确 synthetic 局限与经批准真实请求的导入格式）。
 - `scripts/`：`build-index.mjs`、`verify-index.mjs`、`eval-retrieval.mjs`、`eval-llm.mjs`、`eval-ab.mjs`、`eval-feedback.mjs`、`e2e-web.mjs`、`e2e-llm.mjs`、`lib/gateway-llm.mjs`。
@@ -52,7 +49,7 @@
 ### 4.2 确定性 Web E2E（`evidence/e2e-report.json`，`npm run e2e`）
 
 - 隔离 `DSH_HOME=.test-profile/dsh-home`、profile `tp-test`、真实本地能力目录（skill-repo/shared-tools/.agent-presets）、`deterministicOnly:true`、真实无头 Chrome 驱动 DSH Web。
-- 结果：`ok:true`，console 0 错误；首份草稿 480 ms（含索引构建 ~426 ms）；light 与 dark 主题均通过。
+- 结果：`ok:true`，console 0 错误；首份草稿 512 ms（含索引构建 ~426 ms）；light 与 dark 主题均通过。
 - 断言通过：
   - `toggleVisibleInitially:true`、`composerTakeover:true`、`draftSectionsPresent:true`、`tddSelected:true`；
   - `zeroSideEffectsBeforeConfirm:true`：首次生成与重新生成期间，会话日志保持基线 4 条不变，事件日志 `session_event` 计数 0；会话中没有 `user/message(source.kind=user)`。
@@ -65,7 +62,7 @@
 ### 4.3 真实模型 Web E2E（`evidence/e2e-llm-report.json`，`npm run e2e:llm`）
 
 - Host 通过真实 `ctx.llm.stream` 调用本地 Magpie 网关（`apikeyfan/claude-fable-5-2`），不传入 tools，不经过主 agent。
-- 结果：`ok:true`、`generationMode:"llm"`、`schemaValid:true`、`unknownCapabilityReferences:0`、`selectedCapabilityIds:["skill:repo:tdd"]`、`tokens:{inputTokens:4,outputTokens:922,totalTokens:2294,cacheWriteTokens:1368}`、`latencyMs:9359`、总耗时 9.8 s、索引构建 428 ms；确认前零副作用；console 无错误；面板 meta 正确显示 `Token 2294`。
+- 结果：`ok:true`、`generationMode:"llm"`、`schemaValid:true`、`unknownCapabilityReferences:0`、`selectedCapabilityIds:["skill:repo:tdd"]`、`tokens:{inputTokens:4,outputTokens:1064,totalTokens:2436,cacheWriteTokens:1368}`、`latencyMs:9702`、总耗时 10.2 s、索引构建 523 ms；确认前零副作用；console 无错误；面板 meta 正确显示 token 总量。
 - 截图：`evidence/e2e-llm-draft.png`；事件：`evidence/e2e-llm-events.jsonl`（`storeText:false`，无请求/草稿正文）。
 
 ### 4.4 统一本地能力索引检查（`reports/index-check.json`、`reports/index-verify.json`）
@@ -81,7 +78,7 @@
 
 ### 4.5 检索基准（`reports/retrieval-dev.json`、`reports/retrieval-holdout.json`）
 
-- 目标（在 `bundle/lib/core/benchmark.mjs` 与 `benchmarks/README.md` 预先设定）：holdout recall@3 ≥ **0.80**，未知能力引用 **0**。
+- 目标（在 `lib/core/benchmark.mjs` 与 `benchmarks/README.md` 预先设定）：holdout recall@3 ≥ **0.80**，未知能力引用 **0**。
 - 真实索引（E2E 产出的 109 能力索引）+ `eval-retrieval.mjs`，topK=3：
   - dev（12 条，仅调参用）：recall@3 = 0.8333，precision@3 = 0.2778，unknownReferences = 0。
   - **holdout（12 条，1 条 expected=[]）**：recall@3 = **1.0**，precision@3 = 0.3333，exactSetMatch = 0.0833，emptyRequests=1，falsePositiveEmptyRequests=**0**，unknownReferences=**0**，meetsTarget=true。

@@ -1,8 +1,8 @@
 {
-  "startedAt": "2026-12-28T07:28:30.180Z",
+  "startedAt": "2026-12-28T08:25:57.634Z",
   "profile": "tp-test",
   "testHome": ".test-profile/dsh-home",
-  "maskedWebUrl": "http://127.0.0.1:51613/?token=[redacted]",
+  "maskedWebUrl": "http://127.0.0.1:61182/?token=[redacted]",
   "checks": {
     "tddSelected": true,
     "realLlmGeneration": true,
@@ -11,17 +11,17 @@
     "noUnknownCapabilityReferences": true
   },
   "timings": {
-    "firstDraftMs": 9837
+    "firstDraftMs": 10283
   },
   "draft": {
     "generationMode": "llm",
-    "latencyMs": 9359,
-    "totalMs": 9789,
-    "indexBuildMs": 428,
+    "latencyMs": 9702,
+    "totalMs": 10228,
+    "indexBuildMs": 523,
     "tokens": {
       "inputTokens": 4,
-      "outputTokens": 922,
-      "totalTokens": 2294,
+      "outputTokens": 1064,
+      "totalTokens": 2436,
       "cacheWriteTokens": 1368
     },
     "selectedCapabilityIds": [
@@ -44,9 +44,9 @@
   },
   "ok": true,
   "browserConsoleErrors": [],
-  "completedAt": "2026-12-28T07:28:47.035Z",
+  "completedAt": "2026-12-28T08:26:18.157Z",
   "serverLog": {
-    "stdout": "dsh web: http://127.0.0.1:51613/?token=[redacted]\n",
+    "stdout": "dsh web: http://127.0.0.1:61182/?token=[redacted]\n",
     "stderr": "",
     "exitCode": 1
   }

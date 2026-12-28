@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { generateDraft } from '../bundle/lib/core/draft.mjs';
+import { generateDraft } from '../lib/core/draft.mjs';
 import { readMagicKey, makeHttpLlm } from './lib/gateway-llm.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

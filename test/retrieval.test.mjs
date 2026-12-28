@@ -4,7 +4,7 @@ import {
   tokenize,
   retrieveCapabilities,
   summarizeRetrieval,
-} from '../bundle/lib/core/retrieval.mjs';
+} from '../lib/core/retrieval.mjs';
 import { getFixtureCards, getFixtureIndex } from './fixtures/retrieval/cards.mjs';
 
 test('tokenize: 英文小写、非字母数字切分并丢弃长度小于 2 的词', () => {
