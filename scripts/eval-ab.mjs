@@ -28,8 +28,7 @@ const MODEL = process.env.TP_EVAL_MODEL || 'apikeyfan/claude-fable-5-2';
 
 function findCli() {
   if (process.env.DSH_CLI) return process.env.DSH_CLI;
-  const candidate = 'D:\\SOFTS\\DEEPSEEKHARNESS\\resources\\runtime\\cli\\bin\\dsh.cmd';
-  return fs.existsSync(candidate) ? candidate : 'dsh.cmd';
+  return process.platform === 'win32' ? 'dsh.cmd' : 'dsh';
 }
 const DSH_CLI = findCli();
 const DSH_INSTALL_DIR = process.env.DSH_INSTALL_DIR

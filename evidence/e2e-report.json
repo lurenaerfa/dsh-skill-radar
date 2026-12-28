@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-28T07:28:15.291Z",
+  "startedAt": "2026-12-28T07:56:58.752Z",
   "theme": "light",
   "profile": "tp-test",
   "testHome": ".test-profile/dsh-home",
@@ -8,7 +8,7 @@
     "sharedToolsDir": "shared-tools",
     "agentPresetsDir": ".agent-presets"
   },
-  "maskedWebUrl": "http://127.0.0.1:62485/?token=[redacted]",
+  "maskedWebUrl": "http://127.0.0.1:52003/?token=[redacted]",
   "checks": {
     "toggleVisibleInitially": true,
     "initialToggleScope": "hero",
@@ -35,26 +35,26 @@
     "indexDeterministicRebuild": true
   },
   "timings": {
-    "serverStartMs": 2042,
-    "firstDraftMs": 480
+    "serverStartMs": 2055,
+    "firstDraftMs": 514
   },
   "events": {
     "firstDraft": {
-      "draftId": "draft-057af21f-42ee-4fb7-83c5-d962d5af20af",
+      "draftId": "draft-42a60a7d-e2ea-46d7-9970-720cbbed0dbe",
       "generationMode": "fallback",
       "latencyMs": 5,
-      "indexBuildMs": 421,
-      "totalMs": 428,
+      "indexBuildMs": 455,
+      "totalMs": 463,
       "selectedCapabilityIds": [
         "skill:repo:tdd"
       ],
       "unknownCapabilityReferences": 0,
       "schemaValid": true
     },
-    "regeneratedDraftId": "draft-085cefc4-c273-492b-badd-754a1d40e1d1",
+    "regeneratedDraftId": "draft-08b7f18b-9c5d-4339-b870-98d714447fdd",
     "adopt": {
       "count": 1,
-      "draftId": "draft-085cefc4-c273-492b-badd-754a1d40e1d1",
+      "draftId": "draft-08b7f18b-9c5d-4339-b870-98d714447fdd",
       "requestIdPresent": true,
       "bypass": true,
       "editDistance": 30,
@@ -186,10 +186,10 @@
     }
   },
   "browserConsoleErrors": [],
-  "completedAt": "2026-12-28T07:28:27.197Z",
+  "completedAt": "2026-12-28T07:57:10.838Z",
   "ok": true,
   "serverLog": {
-    "stdout": "dsh web: http://127.0.0.1:62485/?token=[redacted]\n",
+    "stdout": "dsh web: http://127.0.0.1:52003/?token=[redacted]\n",
     "stderr": "",
     "exitCode": 1
   }

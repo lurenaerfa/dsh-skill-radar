@@ -1,8 +1,8 @@
 {
-  "benchmark": "D:\\ORCA WORKPLACE\\skill雷达\\benchmarks\\synthetic-dev.jsonl",
+  "benchmark": "benchmarks/synthetic-dev.jsonl",
   "topK": 3,
   "target": 0.8,
-  "indexSource": "file:D:\\ORCA WORKPLACE\\skill雷达\\.test-profile\\dsh-home\\teleprompter\\index.json",
+  "indexSource": "file:.test-profile/dsh-home/teleprompter/index.json",
   "capabilityCount": 109,
   "metrics": {
     "n": 12,

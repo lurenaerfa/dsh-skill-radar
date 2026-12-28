@@ -1,6 +1,6 @@
 # Phase 1 交付报告 — 提词器 + 统一本地能力索引
 
-日期：2026-12-28（本机时间）｜DSH：`0.3.0-rc.4`｜项目：`D:\ORCA WORKPLACE\skill雷达`
+日期：2026-12-28（本机时间）｜DSH：`0.3.0-rc.4`｜项目：DSH Teleprompter / Skill Radar
 
 ## 1. 交付结论
 
@@ -76,7 +76,7 @@
   - 所有卡片 `sourcePath` 真实存在（缺失 0）；重复 ID 0；
   - `verifyCapabilityIndex` → invalid 0、capabilities 111；固定时钟重复构建 deepEqual；
   - 17 个不可推荐条目：16 个 repo skill 标了 `disable-model-invocation`（含 `bro` 等），1 个未注册 preset `alice-creator-dd`（`registration:'unregistered'`）；两者均保持 verified 且不进入检索。
-  - 真实来源中的 `prompt-inject.md` 被明确排除（不索引、不读入卡片、不进入模型）；`C:\Users\kys\.dsh` 根目录任意 md 不被扫描。
+  - 真实来源中的 `prompt-inject.md` 被明确排除（不索引、不读入卡片、不进入模型）；`$DSH_HOME` 根目录任意 md 不被扫描。
 - 说明：native-tool 卡片按会话/预设作用域采集（Host 通过 `ctx.agents.get(sessionId)` 或 `agentPresets.acquireScope()` 获取 `ctx.tools.getAll(scope)`），因此“已安装工具全集”随 preset/插件启用变化；当前快照覆盖隔离 Web standard 会话实际可见的 33 个工具。Host 同时持久化 `native-tools.json` 使离线验证可复现。
 
 ### 4.5 检索基准（`reports/retrieval-dev.json`、`reports/retrieval-holdout.json`）

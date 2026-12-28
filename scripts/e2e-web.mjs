@@ -39,18 +39,7 @@ const EVENTS_COPY_PATH = path.join(EVIDENCE_DIR, `${PREFIX}-events.jsonl`);
 function findDefaultCli() {
   const explicit = process.env.DSH_CLI;
   if (explicit) return explicit;
-  const candidates = [
-    'D:\\SOFTS\\DEEPSEEKHARNESS\\resources\\runtime\\cli\\bin\\dsh.cmd',
-    'dsh.cmd',
-  ];
-  for (const candidate of candidates) {
-    if (path.isAbsolute(candidate)) {
-      if (fs.existsSync(candidate)) return candidate;
-    } else {
-      return candidate;
-    }
-  }
-  return 'dsh';
+  return process.platform === 'win32' ? 'dsh.cmd' : 'dsh';
 }
 
 const DSH_CLI = findDefaultCli();

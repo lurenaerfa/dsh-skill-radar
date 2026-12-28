@@ -69,6 +69,8 @@ npm run eval:feedback -- --events evidence/e2e-events.jsonl --json
 
 `eval:llm`, `e2e:llm`, and `eval:ab` read `MAGPIE_GATEWAY_KEY` from the environment or the local user's `$DSH_HOME/.env`; keys are never printed or persisted. `e2e:llm` and `e2e` use isolated state under `.test-profile/` (gitignored) and never modify the live desktop/acp profiles.
 
+The E2E/A-B scripts find the DSH CLI via `PATH` by default; set `DSH_CLI` to an explicit `dsh`/`dsh.cmd` path if needed. Offline index scripts use `DSH_INSTALL_DIR` (or a config file's `dshInstallDir`) to locate the DSH package tree.
+
 ## Repository layout
 
 - `bundle/` — installable DSH bundle: `index.js` Host entry, `client.js` browser module, `lib/core/*` shared logic, `lib/host/*`, `locale/*`, `docs/DETAIL.md`, `icon.svg`, `cordis.patch.yml`.

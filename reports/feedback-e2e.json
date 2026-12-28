@@ -1,5 +1,5 @@
 {
-  "eventsFile": "D:\\ORCA WORKPLACE\\skill雷达\\evidence\\e2e-events.jsonl",
+  "eventsFile": "evidence/e2e-events.jsonl",
   "filters": {
     "since": null,
     "session": null
@@ -47,7 +47,7 @@
       "user/message": 4
     },
     "bySession": {
-      "session-552965b3-6646-4102-8fb2-212534ecc146": {
+      "session-2953fcec-ff64-462b-a92f-4b8dea86c377": {
         "generated": 2,
         "adopted": 1,
         "copied": 1,

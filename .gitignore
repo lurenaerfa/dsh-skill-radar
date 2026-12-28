@@ -1,4 +1,7 @@
 node_modules/
+.env
+.credentials.yaml
+.credentials.yml
 .DS_Store
 Thumbs.db
 

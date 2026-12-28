@@ -25,6 +25,12 @@ const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..');
 const DEFAULT_BENCHMARK = path.join(REPO_ROOT, 'benchmarks', 'synthetic-holdout.jsonl');
 
+function displayPath(filePath) {
+  const relative = path.relative(REPO_ROOT, filePath);
+  if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) return filePath;
+  return relative.split(path.sep).join('/');
+}
+
 const USAGE = `用法: node scripts/eval-retrieval.mjs [选项]
 
 对能力检索做基准评测：recall@K、precision@K、exactSetMatch、空期望误选与未知能力引用。
@@ -191,7 +197,7 @@ export async function buildRetrievalReport(options, io = { stderr: process.stder
   if (options.index) {
     const indexPath = path.resolve(options.index);
     index = loadIndexFile(indexPath);
-    indexSource = `file:${indexPath}`;
+    indexSource = `file:${displayPath(indexPath)}`;
   } else {
     const nativeTools = options.nativeTools
       ? loadNativeToolsFile(path.resolve(options.nativeTools))
@@ -219,7 +225,7 @@ export async function buildRetrievalReport(options, io = { stderr: process.stder
   const meetsTarget = meetsRecallTarget(metrics, target);
   return {
     report: {
-      benchmark: benchmarkPath,
+      benchmark: displayPath(benchmarkPath),
       topK,
       target,
       indexSource,

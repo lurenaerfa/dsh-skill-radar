@@ -7,7 +7,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
   readEventsFile,
@@ -16,6 +16,14 @@ import {
 } from '../bundle/lib/core/events.mjs';
 
 const VERSION = '1.0.0';
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(SCRIPT_DIR, '..');
+
+function displayPath(filePath) {
+  const relative = path.relative(REPO_ROOT, filePath);
+  if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) return filePath;
+  return relative.split(path.sep).join('/');
+}
 
 const USAGE = `用法: node scripts/eval-feedback.mjs [选项]
 
@@ -147,7 +155,7 @@ export function main(argv = process.argv.slice(2), io = { stdout: process.stdout
   }
 
   const report = {
-    eventsFile: eventsPath,
+    eventsFile: displayPath(eventsPath),
     filters: {
       since: options.since ?? null,
       session: options.session ?? null,
