@@ -1,0 +1,18 @@
+# Teleprompter bundle patch: inserts one Host row whose client half renders the
+# composer toggle, temporary composer takeover, and right-sidebar draft panel.
+- insert:
+    - id: teleprompter
+      name: '@local/dsh-teleprompter'
+      config:
+        # Local-only data directory; defaults to $DSH_HOME/teleprompter when omitted.
+        # dataDir: !!js dshHomePath('teleprompter')
+        collectEvents: true
+        storeText: false
+        persistIndex: true
+        observeSessionEvents: true
+        deterministicOnly: false
+        maxCandidates: 12
+        maxCapabilities: 3
+        temperature: 0
+        maxTokens: 2048
+        timeoutMs: 60000

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Teleprompter",
+    "description": "Turn a request into an editable, capability-aware instruction draft in the sidebar before anything runs. Adopt and execute when ready.",
+    "detail": "docs/DETAIL.md"
+  }
+}

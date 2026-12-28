@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "提词器",
+    "description": "发送需求前先在侧边栏生成可编辑、融合本地能力的指令草稿；确认采用后才真正执行。",
+    "detail": "docs/DETAIL.md"
+  }
+}
