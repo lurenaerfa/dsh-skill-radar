@@ -1,0 +1,10 @@
+{
+  "name": "escape-tool",
+  "version": "1.0.0",
+  "description": "Manifest entry escapes the tool directory.",
+  "status": "active",
+  "runtime": "node",
+  "entry": "../outside.mjs",
+  "invoke": ["node", "../outside.mjs"],
+  "selfcheck": ["node", "main.mjs"]
+}

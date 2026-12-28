@@ -1,0 +1,10 @@
+{
+  "name": "missing-entry-tool",
+  "version": "1.0.0",
+  "description": "Registry entry is missing.",
+  "status": "active",
+  "runtime": "node",
+  "entry": "main.mjs",
+  "invoke": ["node", "main.mjs"],
+  "selfcheck": ["node", "main.mjs"]
+}

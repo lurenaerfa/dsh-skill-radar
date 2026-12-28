@@ -1,0 +1,19 @@
+{
+  "name": "demo-tool",
+  "version": "1.2.3",
+  "description": "Demo shared tool for capability index tests. Use when verifying shared tool discovery, metadata, and directory hashes.",
+  "status": "active",
+  "runtime": "node",
+  "entry": "main.mjs",
+  "invoke": ["node", "main.mjs"],
+  "selfcheck": ["node", "selfcheck.mjs"],
+  "inputs": ["--help", "--json"],
+  "outputs": ["stdout JSON"],
+  "dependencies": ["Node.js >= 18 (built-in modules only)"],
+  "permissions": ["read-only fixture metadata"],
+  "envVars": ["DEMO_TOOL_ENV"],
+  "examples": ["node main.mjs --json"],
+  "createdBy": "fixture",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "updatedAt": "2026-01-01T00:00:00.000Z"
+}

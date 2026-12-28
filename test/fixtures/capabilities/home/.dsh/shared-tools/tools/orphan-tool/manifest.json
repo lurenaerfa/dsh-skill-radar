@@ -1,0 +1,10 @@
+{
+  "name": "orphan-tool",
+  "version": "1.0.0",
+  "description": "Unregistered directory that must not be recommended.",
+  "status": "active",
+  "runtime": "node",
+  "entry": "main.mjs",
+  "invoke": ["node", "main.mjs"],
+  "selfcheck": ["node", "main.mjs"]
+}

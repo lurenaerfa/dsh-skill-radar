@@ -1,0 +1,10 @@
+{
+  "name": "bad-status-tool",
+  "version": "1.0.0",
+  "description": "Inactive shared tool.",
+  "status": "disabled",
+  "runtime": "node",
+  "entry": "main.mjs",
+  "invoke": ["node", "main.mjs"],
+  "selfcheck": ["node", "main.mjs"]
+}

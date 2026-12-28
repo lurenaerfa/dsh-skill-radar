@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "phase": "registered",
+  "error": null,
+  "presetDir": "@FIXTURE@/home/.dsh/.agent-presets/declared-demo",
+  "at": "2026-01-01T00:00:00.000Z",
+  "id": "declared-demo",
+  "name": "Declared Demo"
+}

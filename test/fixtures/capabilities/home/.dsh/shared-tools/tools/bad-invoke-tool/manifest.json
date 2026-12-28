@@ -1,0 +1,10 @@
+{
+  "name": "bad-invoke-tool",
+  "version": "1.0.0",
+  "description": "Invoke is not an array.",
+  "status": "active",
+  "runtime": "node",
+  "entry": "main.mjs",
+  "invoke": "node main.mjs",
+  "selfcheck": ["node", "main.mjs"]
+}

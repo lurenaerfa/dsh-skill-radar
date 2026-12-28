@@ -1,0 +1,5 @@
+name: 'Declared Demo'
+description: >-
+  Local preset registered via preset-declare.json evidence.
+  Folded description stays short.
+order: 6

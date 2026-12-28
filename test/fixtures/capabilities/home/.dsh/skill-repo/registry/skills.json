@@ -1,0 +1,182 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-01-01T00:00:00.000Z",
+  "skills": [
+    {
+      "name": "external-skill",
+      "description": "External skill in registry fixture.",
+      "origin": "external",
+      "layout": "bundle",
+      "path": "@FIXTURE@/home/.agents/skills/external-skill/SKILL.md",
+      "realPath": "@FIXTURE@/home/.agents/skills/external-skill/SKILL.md",
+      "valid": true,
+      "warnings": [],
+      "flags": { "disableModelInvocation": null, "userInvocable": null, "modelInvocable": null },
+      "provenance": { "kind": "external", "writable": false, "managed": true, "root": "@FIXTURE@/home/.agents/skills", "source": "fixture/example" }
+    },
+    {
+      "name": "repo-skill",
+      "description": "Registry description is ignored when frontmatter exists.",
+      "origin": "repo",
+      "layout": "bundle",
+      "path": "@FIXTURE@/home/.dsh/skill-repo/skills/repo-skill/SKILL.md",
+      "realPath": "@FIXTURE@/home/.dsh/skill-repo/skills/repo-skill/SKILL.md",
+      "valid": true,
+      "warnings": [],
+      "flags": { "disableModelInvocation": null, "userInvocable": null, "modelInvocable": null },
+      "provenance": { "kind": "repo", "writable": true, "managed": false, "root": "@FIXTURE@/home/.dsh/skill-repo/skills" }
+    },
+    {
+      "name": "missing-file-skill",
+      "description": "Registry entry whose SKILL.md is missing.",
+      "origin": "repo",
+      "layout": "bundle",
+      "path": "@FIXTURE@/home/.dsh/skill-repo/skills/missing-file-skill/SKILL.md",
+      "realPath": "@FIXTURE@/home/.dsh/skill-repo/skills/missing-file-skill/SKILL.md",
+      "valid": true,
+      "warnings": [],
+      "flags": {},
+      "provenance": { "kind": "repo", "writable": true }
+    },
+    {
+      "name": "bad-frontmatter",
+      "description": "Registry thinks this is valid but the file lacks frontmatter.",
+      "origin": "repo",
+      "layout": "bundle",
+      "path": "@FIXTURE@/home/.dsh/skill-repo/skills/bad-frontmatter/SKILL.md",
+      "realPath": "@FIXTURE@/home/.dsh/skill-repo/skills/bad-frontmatter/SKILL.md",
+      "valid": true,
+      "warnings": [],
+      "flags": {},
+      "provenance": { "kind": "repo", "writable": true }
+    },
+    {
+      "name": "repo-noninvoke",
+      "description": "Non model invocable repo skill.",
+      "origin": "repo",
+      "layout": "bundle",
+      "path": "@FIXTURE@/home/.dsh/skill-repo/skills/repo-noninvoke/SKILL.md",
+      "realPath": "@FIXTURE@/home/.dsh/skill-repo/skills/repo-noninvoke/SKILL.md",
+      "valid": true,
+      "warnings": [],
+      "flags": { "disableModelInvocation": true, "userInvocable": null, "modelInvocable": null },
+      "provenance": { "kind": "repo", "writable": true }
+    },
+    {
+      "name": "name-mismatch",
+      "description": "Directory name differs from frontmatter name.",
+      "origin": "repo",
+      "layout": "bundle",
+      "path": "@FIXTURE@/home/.dsh/skill-repo/skills/name-mismatch/SKILL.md",
+      "realPath": "@FIXTURE@/home/.dsh/skill-repo/skills/name-mismatch/SKILL.md",
+      "valid": true,
+      "warnings": [],
+      "flags": {},
+      "provenance": { "kind": "repo", "writable": true }
+    },
+    {
+      "name": "dup-skill",
+      "description": "External duplicate skill.",
+      "origin": "external",
+      "layout": "bundle",
+      "path": "@FIXTURE@/home/.agents/skills/dup-skill/SKILL.md",
+      "realPath": "@FIXTURE@/home/.agents/skills/dup-skill/SKILL.md",
+      "valid": true,
+      "warnings": [],
+      "flags": { "disableModelInvocation": null },
+      "provenance": { "kind": "external", "writable": false }
+    },
+    {
+      "name": "warn-skill",
+      "description": "Registry marks this skill invalid but revalidation should verify it.",
+      "origin": "repo",
+      "layout": "bundle",
+      "path": "@FIXTURE@/home/.dsh/skill-repo/skills/warn-skill/SKILL.md",
+      "realPath": "@FIXTURE@/home/.dsh/skill-repo/skills/warn-skill/SKILL.md",
+      "valid": false,
+      "warnings": ["registry warning: stale metadata"],
+      "flags": {},
+      "provenance": { "kind": "repo", "writable": true }
+    },
+    {
+      "name": "missing-desc",
+      "description": "Frontmatter has no description.",
+      "origin": "repo",
+      "layout": "bundle",
+      "path": "@FIXTURE@/home/.dsh/skill-repo/skills/missing-desc/SKILL.md",
+      "realPath": "@FIXTURE@/home/.dsh/skill-repo/skills/missing-desc/SKILL.md",
+      "valid": true,
+      "warnings": [],
+      "flags": {},
+      "provenance": { "kind": "repo", "writable": true }
+    },
+    {
+      "name": "dup-skill",
+      "description": "Repo duplicate skill should win over external and system.",
+      "origin": "repo",
+      "layout": "bundle",
+      "path": "@FIXTURE@/home/.dsh/skill-repo/skills/dup-skill/SKILL.md",
+      "realPath": "@FIXTURE@/home/.dsh/skill-repo/skills/dup-skill/SKILL.md",
+      "valid": true,
+      "warnings": [],
+      "flags": { "disableModelInvocation": null },
+      "provenance": { "kind": "repo", "writable": true }
+    }
+  ],
+  "systemSkills": [
+    {
+      "name": "dup-skill",
+      "description": "System duplicate skill.",
+      "origin": "system",
+      "layout": "asset",
+      "path": "asar://@FIXTURE@/install/app.asar!/dsh/node_modules/@deepseek-ai/dsh-skill-badge/assets/dup-skill.md",
+      "realPath": null,
+      "valid": true,
+      "warnings": [],
+      "flags": { "disableModelInvocation": null },
+      "provenance": {
+        "kind": "bundled",
+        "readOnly": true,
+        "package": "@deepseek-ai/dsh-skill-badge",
+        "archive": "@FIXTURE@/install/app.asar",
+        "entry": "dsh/node_modules/@deepseek-ai/dsh-skill-badge/assets/dup-skill.md"
+      }
+    },
+    {
+      "name": "single-asset",
+      "description": "Bundled system single-file asset without frontmatter for tests.",
+      "origin": "system",
+      "layout": "asset",
+      "path": "asar://@FIXTURE@/install/app.asar!/dsh/node_modules/@deepseek-ai/dsh-cua/assets/single-asset.md",
+      "realPath": null,
+      "valid": true,
+      "warnings": [],
+      "flags": { "disableModelInvocation": null },
+      "provenance": {
+        "kind": "bundled",
+        "readOnly": true,
+        "package": "@deepseek-ai/dsh-cua",
+        "archive": "@FIXTURE@/install/app.asar",
+        "entry": "dsh/node_modules/@deepseek-ai/dsh-cua/assets/single-asset.md"
+      }
+    },
+    {
+      "name": "diagnose-skill",
+      "description": "System skill directory used to test asar path mapping and directory hashing.",
+      "origin": "system",
+      "layout": "asset",
+      "path": "asar://@FIXTURE@/install/app.asar!/dsh/node_modules/@deepseek-ai/dsh-sandbox-windows-acl/assets/diagnose-skill-dir/SKILL.md",
+      "realPath": null,
+      "valid": true,
+      "warnings": [],
+      "flags": { "disableModelInvocation": null },
+      "provenance": {
+        "kind": "bundled",
+        "readOnly": true,
+        "package": "@deepseek-ai/dsh-sandbox-windows-acl",
+        "archive": "@FIXTURE@/install/app.asar",
+        "entry": "dsh/node_modules/@deepseek-ai/dsh-sandbox-windows-acl/assets/diagnose-skill-dir/SKILL.md"
+      }
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-01-01T00:00:00.000Z",
+  "tools": [
+    {
+      "name": "demo-tool",
+      "version": "1.2.3",
+      "description": "Registry description for the demo shared tool.",
+      "status": "active",
+      "runtime": "node",
+      "entry": "tools/demo-tool/main.mjs",
+      "invoke": ["node", "tools/demo-tool/main.mjs"],
+      "tags": ["demo", "fixture"],
+      "lastValidatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "name": "bad-status-tool",
+      "version": "1.0.0",
+      "description": "Tool whose status is not active.",
+      "status": "disabled",
+      "runtime": "node",
+      "entry": "tools/bad-status-tool/main.mjs",
+      "invoke": ["node", "tools/bad-status-tool/main.mjs"],
+      "tags": []
+    },
+    {
+      "name": "missing-entry-tool",
+      "version": "1.0.0",
+      "description": "Tool whose registry entry does not exist.",
+      "status": "active",
+      "runtime": "node",
+      "entry": "tools/missing-entry-tool/missing.mjs",
+      "invoke": ["node", "tools/missing-entry-tool/missing.mjs"],
+      "tags": []
+    },
+    {
+      "name": "escape-tool",
+      "version": "1.0.0",
+      "description": "Tool whose manifest entry escapes the tool directory.",
+      "status": "active",
+      "runtime": "node",
+      "entry": "tools/escape-tool/main.mjs",
+      "invoke": ["node", "tools/escape-tool/main.mjs"],
+      "tags": []
+    },
+    {
+      "name": "bad-manifest-tool",
+      "version": "1.0.0",
+      "description": "Tool whose manifest.json cannot be parsed.",
+      "status": "active",
+      "runtime": "node",
+      "entry": "tools/bad-manifest-tool/main.mjs",
+      "invoke": ["node", "tools/bad-manifest-tool/main.mjs"],
+      "tags": []
+    },
+    {
+      "name": "name-mismatch-tool",
+      "version": "1.0.0",
+      "description": "Tool whose manifest name does not match.",
+      "status": "active",
+      "runtime": "node",
+      "entry": "tools/name-mismatch-tool/main.mjs",
+      "invoke": ["node", "tools/name-mismatch-tool/main.mjs"],
+      "tags": []
+    },
+    {
+      "name": "bad-invoke-tool",
+      "version": "1.0.0",
+      "description": "Tool whose manifest invoke is not an array.",
+      "status": "active",
+      "runtime": "node",
+      "entry": "tools/bad-invoke-tool/main.mjs",
+      "invoke": ["node", "tools/bad-invoke-tool/main.mjs"],
+      "tags": []
+    },
+    {
+      "name": "bad-selfcheck-tool",
+      "version": "1.0.0",
+      "description": "Tool whose manifest selfcheck is not an array.",
+      "status": "active",
+      "runtime": "node",
+      "entry": "tools/bad-selfcheck-tool/main.mjs",
+      "invoke": ["node", "tools/bad-selfcheck-tool/main.mjs"],
+      "tags": []
+    },
+    {
+      "name": "missing-dir-tool",
+      "version": "1.0.0",
+      "description": "Registered tool directory that does not exist.",
+      "status": "active",
+      "runtime": "node",
+      "entry": "tools/missing-dir-tool/main.mjs",
+      "invoke": ["node", "tools/missing-dir-tool/main.mjs"],
+      "tags": []
+    }
+  ]
+}

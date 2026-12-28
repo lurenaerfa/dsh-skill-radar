@@ -1,0 +1,10 @@
+{
+  "name": "other-name",
+  "version": "1.0.0",
+  "description": "Manifest name mismatch.",
+  "status": "active",
+  "runtime": "node",
+  "entry": "main.mjs",
+  "invoke": ["node", "main.mjs"],
+  "selfcheck": ["node", "main.mjs"]
+}
