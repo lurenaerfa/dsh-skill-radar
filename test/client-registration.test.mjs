@@ -293,6 +293,7 @@ const REQUIRED_LOCALE_KEYS = [
   'toggle.label',
   'toggle.on',
   'toggle.off',
+  'toggle.title',
   'composer.hint',
   'composer.placeholder',
   'composer.generate',
@@ -309,6 +310,7 @@ const REQUIRED_LOCALE_KEYS = [
   'panel.badge.adopted',
   'panel.noCapabilities',
   'panel.noSession',
+  'panel.generateFailed',
   'panel.editorAria',
   'panel.copy',
   'panel.copied',
@@ -1447,7 +1449,7 @@ test('TeleprompterPanel: fallback/noCapabilities 展示与采用失败显示错�
   const errorBox = findOne(panelView.tree, (el) => 'data-tp-error' in (el.props || {}))
   assert.equal(textContent(errorBox), '发送被拒绝')
   const status = findOne(panelView.tree, (el) => el.props && el.props['data-tp-status'] === 'ready')
-  assert.equal(textContent(status), '发送被拒绝')
+  assert.equal(textContent(status), t('panel.ready'))
   adoptButton = findOne(panelView.tree, (el) => 'data-tp-adopt' in (el.props || {}))
   assert.equal(adoptButton.props.disabled, false)
   assert.equal(textContent(adoptButton), t('panel.adopt'))

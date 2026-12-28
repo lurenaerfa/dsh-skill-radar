@@ -57,6 +57,15 @@ test('countChars: 统计字符长度并安全处理非字符串', () => {
   assert.equal(countChars(undefined), 0)
 })
 
+test('tokenTotal: 识别 totalTokens/total/input+output 与数值', () => {
+  const { tokenTotal } = getTestExports()
+  assert.equal(tokenTotal({ tokens: { inputTokens: 4, outputTokens: 660, totalTokens: 2032 } }), 2032)
+  assert.equal(tokenTotal({ tokens: { prompt: 10, completion: 20, total: 30 } }), 30)
+  assert.equal(tokenTotal({ tokens: { inputTokens: 4, outputTokens: 660 } }), 664)
+  assert.equal(tokenTotal({ tokens: 42 }), 42)
+  assert.equal(tokenTotal({ tokens: null }), 0)
+})
+
 test('createSnapshotStore: getSnapshot/subscribe/set/update 与未变不通知', () => {
   const { createSnapshotStore } = getTestExports()
   const store = createSnapshotStore({ count: 0, label: 'a' })
@@ -593,6 +602,7 @@ test('createDraftController.copy: 剪贴板失败不改变草稿', async () => {
   assert.equal(after.draft.draftId, before.draft.draftId)
   assert.equal(after.editedText, before.editedText)
   assert.equal(after.copied, false)
+  assert.equal(after.error, '剪贴板不可用')
   assert.equal(calls.clipboard.length, 1)
   assert.ok(!eventTypes(calls).includes('draft_copied'))
 })

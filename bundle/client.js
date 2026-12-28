@@ -142,6 +142,7 @@ window.__ModuleLoader__.load({
         'toggle.label': '提词器',
         'toggle.on': '已开启',
         'toggle.off': '已关闭',
+        'toggle.title': '开启后发送只生成可编辑草稿，确认前不执行任务；关闭后恢复默认输入框',
         'composer.ariaLabel': '提词器输入',
         'composer.hint': '提词器已开启：发送只生成草稿，不执行任务',
         'composer.inputAria': '提词器请求输入框',
@@ -159,6 +160,7 @@ window.__ModuleLoader__.load({
         'panel.capabilitiesTitle': '推荐能力',
         'panel.noCapabilities': '未匹配到已安装能力',
         'panel.noSession': '没有活动的会话',
+        'panel.generateFailed': '没有生成草稿，请在输入框重试或重新生成。',
         'panel.editorAria': '可编辑的提词器草稿',
         'panel.copy': '复制',
         'panel.copied': '已复制',
@@ -178,6 +180,7 @@ window.__ModuleLoader__.load({
         'toggle.label': 'Teleprompter',
         'toggle.on': 'On',
         'toggle.off': 'Off',
+        'toggle.title': 'When on, sending only drafts an editable instruction and nothing runs before you confirm; turning it off restores the normal composer',
         'composer.ariaLabel': 'Teleprompter input',
         'composer.hint': 'Teleprompter is on: sending only drafts an instruction and does not run the task',
         'composer.inputAria': 'Teleprompter request input',
@@ -195,6 +198,7 @@ window.__ModuleLoader__.load({
         'panel.capabilitiesTitle': 'Selected capabilities',
         'panel.noCapabilities': 'No installed capabilities matched',
         'panel.noSession': 'No active session',
+        'panel.generateFailed': 'No draft was generated. Retry from the composer or regenerate.',
         'panel.editorAria': 'Editable teleprompter draft',
         'panel.copy': 'Copy',
         'panel.copied': 'Copied',
@@ -217,6 +221,7 @@ window.__ModuleLoader__.load({
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 28px;
   padding: 4px 10px;
   border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.3));
   border-radius: var(--dsw-radius-md, 8px);
@@ -231,16 +236,20 @@ window.__ModuleLoader__.load({
   background: var(--dsw-alias-bg-layer-2, rgba(127, 127, 127, 0.08));
 }
 .dsh-tp-toggle[aria-pressed="true"] {
-  color: var(--dsw-alias-state-business-primary, #4176e6);
+  color: var(--dsw-alias-label-primary, inherit);
   border-color: var(--dsw-alias-state-business-primary, #4176e6);
   background: var(--dsw-alias-state-business-tertiary, rgba(65, 118, 230, 0.1));
 }
-.dsh-tp-toggle-state { color: var(--dsw-alias-label-caption, inherit); }
+.dsh-tp-toggle-state { color: var(--dsw-alias-label-secondary, inherit); }
 .dsh-tp-dock { display: flex; justify-content: flex-end; }
 .dsh-tp-composer {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  box-sizing: border-box;
   padding: 12px;
   border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.3));
   border-radius: var(--dsw-radius-lg, 12px);
@@ -252,8 +261,6 @@ window.__ModuleLoader__.load({
 .dsh-tp-draft {
   width: 100%;
   box-sizing: border-box;
-  min-height: 96px;
-  resize: vertical;
   padding: 10px 12px;
   border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.3));
   border-radius: var(--dsw-radius-md, 8px);
@@ -261,10 +268,31 @@ window.__ModuleLoader__.load({
   color: var(--dsw-alias-label-primary, inherit);
   font: inherit;
 }
+.dsh-tp-composer-input {
+  min-height: 78px;
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  resize: none;
+}
+.dsh-tp-composer-input:focus-visible,
+.dsh-tp-draft:focus-visible,
+.dsh-tp-button:focus-visible,
+.dsh-tp-send:focus-visible,
+.dsh-tp-toggle:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary, #4176e6);
+  outline-offset: 2px;
+}
 .dsh-tp-draft {
+  flex: 1 1 260px;
+  min-height: 240px;
+  resize: vertical;
   font-family: var(--ds-font-family-code, ui-monospace, monospace);
   font-size: 12px;
   line-height: 1.5;
+}
+.dsh-tp-draft[readonly] {
+  color: var(--dsw-alias-label-secondary, inherit);
 }
 .dsh-tp-composer-row {
   display: flex;
@@ -274,6 +302,7 @@ window.__ModuleLoader__.load({
 }
 .dsh-tp-send,
 .dsh-tp-button {
+  min-height: 30px;
   padding: 6px 12px;
   border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.3));
   border-radius: var(--dsw-radius-md, 8px);
@@ -284,9 +313,15 @@ window.__ModuleLoader__.load({
   cursor: pointer;
 }
 .dsh-tp-send {
-  border-color: var(--dsw-alias-state-business-primary, #4176e6);
-  color: var(--dsw-alias-label-on-color, #fff);
-  background: var(--dsw-alias-state-business-primary, #4176e6);
+  border-color: var(--dsw-alias-label-primary, #0f1115);
+  color: var(--dsw-alias-label-primary-inverted, #fff);
+  background: var(--dsw-alias-label-primary, #0f1115);
+}
+.dsh-tp-adopt {
+  border-color: var(--dsw-alias-label-primary, #0f1115);
+  color: var(--dsw-alias-label-primary-inverted, #fff);
+  background: var(--dsw-alias-label-primary, #0f1115);
+  font-weight: 600;
 }
 .dsh-tp-send:disabled,
 .dsh-tp-button:disabled { opacity: 0.5; cursor: default; }
@@ -316,8 +351,9 @@ window.__ModuleLoader__.load({
   font-size: 11px;
 }
 .dsh-tp-badge-adopted {
-  color: var(--dsw-alias-state-success-primary, #2f9e44);
-  background: var(--dsw-alias-state-success-tertiary, rgba(47, 158, 68, 0.1));
+  color: var(--dsw-alias-label-primary, inherit);
+  background: var(--dsw-alias-bg-layer-2, transparent);
+  border: 1px solid var(--dsw-alias-state-success-primary, #2f9e44);
 }
 .dsh-tp-feedback { font-size: 12px; color: var(--dsw-alias-label-secondary, inherit); }
 .dsh-tp-progress {
@@ -338,6 +374,13 @@ window.__ModuleLoader__.load({
   0% { transform: translateX(-100%); }
   100% { transform: translateX(300%); }
 }
+@media (prefers-reduced-motion: reduce) {
+  .dsh-tp-progress-fill {
+    width: 100%;
+    animation: none;
+    opacity: 0.6;
+  }
+}
 .dsh-tp-capabilities { display: flex; flex-direction: column; gap: 8px; }
 .dsh-tp-section-title { margin: 0; font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-secondary, inherit); }
 .dsh-tp-capability {
@@ -353,14 +396,15 @@ window.__ModuleLoader__.load({
 .dsh-tp-capability-meta,
 .dsh-tp-capability-invocation { font-size: 11px; color: var(--dsw-alias-label-secondary, inherit); }
 .dsh-tp-capability-invocation { font-family: var(--ds-font-family-code, ui-monospace, monospace); }
-.dsh-tp-capabilities-empty { font-size: 12px; color: var(--dsw-alias-label-caption, inherit); }
-.dsh-tp-meta { font-size: 11px; color: var(--dsw-alias-label-caption, inherit); }
+.dsh-tp-capabilities-empty { font-size: 12px; color: var(--dsw-alias-label-secondary, inherit); }
+.dsh-tp-meta { font-size: 12px; color: var(--dsw-alias-label-secondary, inherit); }
 .dsh-tp-error {
   padding: 8px 10px;
   border: 1px solid var(--dsw-alias-state-error-primary, #e03131);
+  border-left-width: 3px;
   border-radius: var(--dsw-radius-md, 8px);
-  color: var(--dsw-alias-state-error-primary, #e03131);
-  background: var(--dsw-alias-state-error-secondary, rgba(224, 49, 49, 0.08));
+  color: var(--dsw-alias-label-primary, inherit);
+  background: var(--dsw-alias-bg-layer-2, transparent);
   font-size: 12px;
 }
 .dsh-tp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -385,6 +429,24 @@ window.__ModuleLoader__.load({
       return owner && owner.pendingInteraction && owner.pendingInteraction.kind === 'teleprompter'
         ? owner.pendingInteraction
         : null
+    }
+
+    function tokenTotal(draft) {
+      const tokens = draft && draft.tokens
+      if (typeof tokens === 'number' && Number.isFinite(tokens)) return tokens
+      if (tokens && typeof tokens === 'object') {
+        for (const key of ['totalTokens', 'total', 'total_tokens']) {
+          if (typeof tokens[key] === 'number' && Number.isFinite(tokens[key])) return tokens[key]
+        }
+        const input = typeof tokens.prompt === 'number'
+          ? tokens.prompt
+          : (typeof tokens.inputTokens === 'number' ? tokens.inputTokens : 0)
+        const output = typeof tokens.completion === 'number'
+          ? tokens.completion
+          : (typeof tokens.outputTokens === 'number' ? tokens.outputTokens : 0)
+        return input + output
+      }
+      return 0
     }
 
     function fallbackTranslate(key, params) {
@@ -853,15 +915,19 @@ window.__ModuleLoader__.load({
         const current = snapshotStore.getSnapshot()
         if (!current.draft) return { ok: false }
         if (typeof writeClipboard !== 'function') {
-          return { ok: false, error: '剪贴板不可用，请手动复制' }
+          const message = '剪贴板不可用，请手动复制'
+          setState({ copied: false, error: message })
+          return { ok: false, error: message }
         }
         try {
           const copied = await writeClipboard(current.editedText)
           if (copied === false) throw new Error('剪贴板不可用，请手动复制')
         } catch (error) {
-          return { ok: false, error: toReadableErrorMessage(error, '复制失败，请手动复制') }
+          const message = toReadableErrorMessage(error, '复制失败，请手动复制')
+          setState({ copied: false, error: message })
+          return { ok: false, error: message }
         }
-        setState({ copied: true })
+        setState({ copied: true, error: null })
         log({
           type: 'draft_copied',
           draftId: current.draft.draftId,
@@ -1355,7 +1421,7 @@ window.__ModuleLoader__.load({
           'data-tp-enabled': enabled ? 'true' : 'false',
           'data-tp-toggle-scope': scope || '',
           'aria-pressed': enabled,
-          title: stateLabel,
+          title: `${label} — ${translate('toggle.title')}`,
           onClick: () => manager.toggle(sessionId),
         },
           h('span', { className: 'dsh-tp-toggle-label' }, label),
@@ -1439,6 +1505,8 @@ window.__ModuleLoader__.load({
 
         const toggle = buildToggleElement(sessionId, translate, state.enabled, 'dsh-tp-composer-toggle', 'composer')
         const sendDisabled = busy || !text.trim()
+        const hintId = 'dsh-tp-composer-hint'
+        const showComposerError = Boolean(state.error && !state.draft)
 
         return h('div', {
           className: 'dsh-tp-composer',
@@ -1446,11 +1514,13 @@ window.__ModuleLoader__.load({
           role: 'group',
           'aria-label': translate('composer.ariaLabel'),
         },
-          h('div', { className: 'dsh-tp-composer-hint' }, translate('composer.hint')),
+          h('div', { className: 'dsh-tp-composer-hint', id: hintId }, translate('composer.hint')),
           h('textarea', {
             className: 'dsh-tp-composer-input',
             'data-tp-input': '',
             'aria-label': translate('composer.inputAria'),
+            'aria-describedby': hintId,
+            autoFocus: true,
             placeholder: translate('composer.placeholder'),
             rows: 3,
             value: text,
@@ -1470,22 +1540,10 @@ window.__ModuleLoader__.load({
               onClick: () => { void submitCurrent() },
             }, state.status === 'generating' ? translate('composer.generating') : translate('composer.generate')),
           ),
-          state.error
+          showComposerError
             ? h('div', { className: 'dsh-tp-error', 'data-tp-composer-error': '', role: 'alert' }, state.error)
             : null,
         )
-      }
-
-      function tokenTotal(draft) {
-        const tokens = draft && draft.tokens
-        if (typeof tokens === 'number' && Number.isFinite(tokens)) return tokens
-        if (tokens && typeof tokens === 'object') {
-          if (typeof tokens.total === 'number') return tokens.total
-          const prompt = typeof tokens.prompt === 'number' ? tokens.prompt : 0
-          const completion = typeof tokens.completion === 'number' ? tokens.completion : 0
-          return prompt + completion
-        }
-        return 0
       }
 
       function TeleprompterPanel(props) {
@@ -1535,11 +1593,9 @@ window.__ModuleLoader__.load({
         if (status === 'idle') feedbackText = translate('panel.empty')
         else if (status === 'generating') feedbackText = translate('panel.generating')
         else if (status === 'adopted') feedbackText = translate('panel.adoptedHint')
-        else if (state.error) feedbackText = state.error
-        else if (state.copied) feedbackText = translate('panel.copied')
         else if (status === 'adopting') feedbackText = translate('panel.adopting')
-        else if (status === 'ready') feedbackText = translate('panel.ready')
-        else if (status === 'error') feedbackText = state.error || translate('panel.ready')
+        else if (status === 'ready') feedbackText = state.copied ? translate('panel.copied') : translate('panel.ready')
+        else if (status === 'error') feedbackText = translate('panel.generateFailed')
 
         const progress = status === 'generating'
           ? h('div', {
@@ -1595,7 +1651,8 @@ window.__ModuleLoader__.load({
             className: 'dsh-tp-draft',
             'data-tp-draft': '',
             'aria-label': translate('panel.editorAria'),
-            rows: 10,
+            rows: 12,
+            autoFocus: status === 'ready',
             value: state.editedText,
             readOnly: status === 'adopting' || status === 'adopted',
             onChange: (event) => {
@@ -1620,7 +1677,7 @@ window.__ModuleLoader__.load({
           )
         }
 
-        const errorBox = state.error
+        const errorBox = hasDraft && state.error
           ? h('div', {
               className: 'dsh-tp-error',
               'data-tp-error': '',
@@ -1687,11 +1744,11 @@ window.__ModuleLoader__.load({
             role: 'status',
             'aria-live': 'polite',
           }, feedbackText),
-          capabilitiesElement,
           draftTextarea,
           metaElement,
           errorBox,
           actions,
+          capabilitiesElement,
         )
       }
 
@@ -1808,6 +1865,7 @@ window.__ModuleLoader__.load({
         styleText: STYLE_TEXT,
         enabledStorageKey,
         toReadableErrorMessage,
+        tokenTotal,
       },
     }
   },

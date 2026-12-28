@@ -27,7 +27,7 @@ The index covers the capabilities that exist on this machine:
 | --- | --- | --- |
 | `skill` | `~/.dsh/skill-repo` registry + `~/.agents/skills` + DSH bundled/plugin skills | Parses `SKILL.md` frontmatter; hashes the skill directory (or asset file); `disable-model-invocation` skills stay verified but are not recommendable. |
 | `shared-tool` | `~/.dsh/shared-tools/registry.json` + `tools/<name>/manifest.json` | Only registered `active` tools whose declared entry/invoke/selfcheck are valid; unregistered directories are reported invalid. |
-| `native-tool` | Runtime `ctx.tools.getAll()` at Host execution time | Hash is the canonical `{name, description, parameters}` JSON; source path resolves through the DSH tool catalog, plugin manifests, or package scans. |
+| `native-tool` | Runtime `ctx.tools.getAll(agent)` / preset scope at Host execution time | Session/preset-scoped: prefers the live Agent's tool root, then the preset lease, then the unscoped view. Hash is the canonical `{name, description, parameters}` JSON; source path resolves through the DSH tool catalog, plugin manifests, or package scans. |
 | `preset` | `~/.dsh/.agent-presets`, DSH built-in preset patches, profile plugin preset patches | Unregistered local presets are verified but not recommendable. |
 | `prompt-template` | Installed package `prompts/*.md` and explicitly configured prompt directories | Only metadata + hash are stored; full prompt text is never sent to the model. Arbitrary root prompt files (including `prompt-inject.md`) are excluded. |
 
@@ -36,7 +36,7 @@ Every card records a stable id, type, name, purpose/triggers, invocation, permis
 ## Privacy and local data
 
 - Data stays on this machine. No account, cloud sync, or telemetry.
-- Default data directory: `$DSH_HOME/teleprompter` (`events.jsonl`, `index.json`).
+- Default data directory: `$DSH_HOME/teleprompter` (`events.jsonl`, `index.json`, `native-tools.json` snapshot used for reproducible offline verification).
 - `collectEvents: false` disables the event log completely (no file/directory is created). `storeText: false` (default) strips request/draft/edited text and keeps hashes, lengths, and metrics. Credential-like keys are recursively removed from logs.
 - To reset or rebuild: stop DSH, delete `$DSH_HOME/teleprompter` (and/or `index.json`), then restart; the index is rebuilt from local files on the next draft or via the provided scripts.
 
@@ -51,7 +51,14 @@ The bundle patch exposes these Host config keys (all optional):
 - `dataDir`, `collectEvents`, `storeText`, `persistIndex`, `observeSessionEvents`
 - `deterministicOnly` (no model call; deterministic fallback), `provider`, `model`
 - `maxCandidates`, `maxCapabilities`, `temperature`, `maxTokens`, `timeoutMs`
-- path overrides: `dshHome`, `skillRepoDir`, `sharedToolsDir`, `agentSkillsDir`, `agentPresetsDir`, `dshInstallDir`, `profileDir`, `promptTemplateDirs`, `nativeToolsSnapshot`
+- path overrides: `dshHome`, `skillRepoDir`, `sharedToolsDir`, `agentsSkillsDir`, `agentPresetsDir`, `dshInstallDir`, `profileDir`, `promptTemplateDirs`, `nativeToolsSnapshot`
+
+## Known limitations
+
+- While the toggle is on, the supported composer takeover replaces the native composer surface, so native controls such as the model picker, attachments, and slash commands are hidden until it is turned off.
+- The verified UI evidence currently covers the light Chromium Web surface; dark theme, narrow screens, Desktop Electron rendering, and real IME input are not visually regression-tested yet.
+- The A/B evaluation on three simple synthetic tasks showed no success-rate gain for enhanced drafts and higher token/time cost; see `reports/PHASE1_REPORT.md` for the negative/neutral result and proposed adaptive strategy.
+- No real user-approved recent requests were available; retrieval benchmarks are synthetic until an approved, desensitized request set is imported.
 
 ## Verification
 
