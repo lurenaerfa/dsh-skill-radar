@@ -1,0 +1,121 @@
+{
+  "startedAt": "2026-12-28T07:11:10.765Z",
+  "profile": "tp-test",
+  "testHome": ".test-profile/dsh-home",
+  "overlayCapabilityDirs": {
+    "skillRepoDir": "skill-repo",
+    "sharedToolsDir": "shared-tools",
+    "agentPresetsDir": ".agent-presets"
+  },
+  "maskedWebUrl": "http://127.0.0.1:57495/?token=[redacted]",
+  "checks": {
+    "toggleVisibleInitially": true,
+    "initialToggleScope": "hero",
+    "composerTakeover": true,
+    "draftSectionsPresent": true,
+    "tddSelected": true,
+    "zeroSideEffectsBeforeConfirm": true,
+    "regenerateWithoutSideEffects": true,
+    "copyWorks": true,
+    "exactlyOneExecutionAfterAdopt": true,
+    "adoptBypassesRewriter": true,
+    "panelAdoptedStatus": {
+      "status": "adopted",
+      "adoptDisabled": true,
+      "hasAdoptedHint": true
+    },
+    "indexVerified": true,
+    "indexDeterministicRebuild": true
+  },
+  "timings": {
+    "serverStartMs": 2047,
+    "firstDraftMs": 475
+  },
+  "events": {
+    "firstDraft": {
+      "draftId": "draft-49e73bc4-3a6a-41b7-b730-c29f9367b9e3",
+      "generationMode": "fallback",
+      "latencyMs": 5,
+      "indexBuildMs": 426,
+      "totalMs": 434,
+      "selectedCapabilityIds": [
+        "skill:repo:tdd"
+      ],
+      "unknownCapabilityReferences": 0,
+      "schemaValid": true
+    },
+    "regeneratedDraftId": "draft-39dc05da-c964-4fb4-958a-0bdc2ba387d8",
+    "adopt": {
+      "count": 1,
+      "draftId": "draft-39dc05da-c964-4fb4-958a-0bdc2ba387d8",
+      "requestIdPresent": true,
+      "bypass": true,
+      "editDistance": 30,
+      "generatedLength": 554,
+      "adoptedLength": 584
+    },
+    "counts": {
+      "draftRequested": 2,
+      "draftGenerated": 2,
+      "draftCopied": 1,
+      "draftAdopted": 1,
+      "teleprompterToggled": 1,
+      "sessionEventProbes": 7,
+      "sessionEventProbeUserMessages": 1,
+      "sessionEventProbeTurnStarts": 1
+    }
+  },
+  "session": {
+    "baselineEventCount": 4,
+    "afterAdopt": {
+      "newEventTypes": [
+        "agent/inbox/spliced",
+        "turn/start",
+        "agent/inbox/spliced",
+        "step/start",
+        "system/message",
+        "user/message",
+        "user/message",
+        "user/message",
+        "user/message",
+        "request/header",
+        "request/context",
+        "session/title",
+        "session/title-llm-request",
+        "assistant/attempt",
+        "step/end",
+        "turn/end"
+      ],
+      "userMessagesWithSourceUser": 1,
+      "turnStarts": 1,
+      "toolCalls": 0,
+      "totalEventsBefore": 4,
+      "totalEventsAfter": 20
+    }
+  },
+  "index": {
+    "verified": 109,
+    "invalid": 0,
+    "recommendable": 90,
+    "nonRecommendable": 19,
+    "byType": {
+      "skill": 67,
+      "shared-tool": 1,
+      "native-tool": 33,
+      "preset": 8,
+      "prompt-template": 0
+    },
+    "allSourcePathsExist": true,
+    "verifyInvalid": 0,
+    "deterministicRebuild": true,
+    "nativeToolsSnapshotCount": 33
+  },
+  "browserConsoleErrors": [],
+  "completedAt": "2026-12-28T07:11:22.532Z",
+  "ok": true,
+  "serverLog": {
+    "stdout": "dsh web: http://127.0.0.1:57495/?token=[redacted]\n",
+    "stderr": "",
+    "exitCode": 1
+  }
+}

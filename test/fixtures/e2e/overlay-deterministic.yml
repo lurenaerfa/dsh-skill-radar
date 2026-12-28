@@ -1,0 +1,55 @@
+# Isolated E2E overlay:
+# - plain JSONL session logs for evidence
+# - no external session-log upload
+# - local Magpie model route (no request is made while deterministicOnly=true)
+# - onboarding marked done so the composer is usable in an isolated test home
+# - deterministic teleprompter drafting (no model call)
+- id: session-persistence-jsonl
+  config:
+    root: !!js dshHomePath('sessions')
+    compression: none
+- id: session-log-deepseek
+  config:
+    enabled: false
+- id: ui-settings-account
+  config:
+    version: 1
+    step: done
+    purpose: both
+    process: standard
+    completion: completed
+    usage: detailed
+    developerTools: true
+- id: llm-pi-ai
+  config:
+    providers:
+      magpie-e2e:
+        displayName: Magpie E2E
+        # Intentionally unset in deterministic E2E so the main agent never
+        # reaches an external model after the adopted prompt is sent.
+        apiKeyEnv: TP_E2E_UNUSED_KEY
+        api: openai-completions
+        baseURL: http://127.0.0.1:3425/v1
+        models:
+          - id: apikeyfan/claude-fable-5-2
+            name: claude-fable-5-2
+            contextWindow: 200000
+            maxTokens: 4096
+        streamIdleTimeoutMs: 60000
+        defaultMaxTokens: 1024
+- id: agent-default-model
+  config:
+    provider: magpie-e2e
+    model: apikeyfan/claude-fable-5-2
+- id: teleprompter
+  config:
+    collectEvents: true
+    storeText: false
+    persistIndex: true
+    observeSessionEvents: true
+    deterministicOnly: true
+    maxCandidates: 12
+    maxCapabilities: 3
+    temperature: 0
+    maxTokens: 2048
+    timeoutMs: 60000
