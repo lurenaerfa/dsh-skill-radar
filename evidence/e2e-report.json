@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-28T08:25:13.827Z",
+  "startedAt": "2026-12-28T13:29:30.202Z",
   "theme": "light",
   "profile": "tp-test",
   "testHome": ".test-profile/dsh-home",
@@ -8,103 +8,79 @@
     "sharedToolsDir": "shared-tools",
     "agentPresetsDir": ".agent-presets"
   },
-  "maskedWebUrl": "http://127.0.0.1:60563/?token=[redacted]",
+  "maskedWebUrl": "http://127.0.0.1:49215/?token=[redacted]",
   "checks": {
-    "toggleVisibleInitially": true,
-    "initialToggleScope": "hero",
-    "composerTakeover": true,
-    "draftSectionsPresent": true,
-    "tddSelected": true,
-    "readyContrastAA": true,
-    "zeroSideEffectsBeforeConfirm": true,
-    "regenerateWithoutSideEffects": true,
-    "copyFailureFeedback": true,
-    "errorContrastAA": true,
+    "noComposerTakeover": true,
+    "dockButtonVisible": true,
+    "initialDockScope": "hero",
+    "panelBeforeInput": false,
+    "sidebarAutoOpened": true,
+    "inYourOwnWordsSuggested": true,
+    "suggestionText": "/in-your-own-words 我想写个提醒每天饮食、减肥的程序",
+    "suggestionDescription": "让 DSH 用自己的话复述它理解的目标和问题，先确认双方理解一致。",
+    "suggestionWhyNow": "检测到你正在输入新需求「我想写个提醒每天饮食、减肥的程序」，可先让 DSH 用自己的话复述目标与问题，确认理解一致后再发送或开始实现。",
+    "zeroSessionSideEffectsBeforeSend": true,
+    "contextSummary": "已索引 115 项能力 · 0 轮对话 · 约 0 字符",
+    "contrastAA": true,
     "copyWorks": true,
-    "exactlyOneExecutionAfterAdopt": true,
-    "adoptBypassesRewriter": true,
-    "panelAdoptedStatus": {
-      "status": "adopted",
-      "adoptDisabled": true,
-      "hasAdoptedHint": true
+    "clipboardReadSupported": false,
+    "clipboardTextMatches": null,
+    "fillWritesComposerOnly": true,
+    "nativeSendWorks": true,
+    "longContextCompactSuggested": true,
+    "longContextSuggestion": {
+      "id": "command:compact",
+      "trigger": "long-context",
+      "text": "/compact",
+      "description": "把较早的会话历史压缩成摘要，释放上下文空间，让长对话继续进行。",
+      "whyNow": "当前会话已有 4 轮 / 4 条对话消息，累计约 61 字符，上下文较长；可用 /compact 压缩上下文后继续。"
     },
-    "adoptedContrastAA": true,
-    "dockToggleVisibleWhenOff": true,
-    "nativeComposerRestored": true,
+    "longContextBadge": true,
+    "compactFillWritesComposerOnly": true,
     "indexVerified": true,
-    "indexDeterministicRebuild": true
+    "indexDeterministicRebuild": true,
+    "noPluginSideEffects": true
   },
   "timings": {
-    "serverStartMs": 2250,
-    "firstDraftMs": 512
+    "serverStartMs": 2311
   },
   "events": {
-    "firstDraft": {
-      "draftId": "draft-8e7de4bb-be82-4df4-bbe0-6b30a5e26a7f",
-      "generationMode": "fallback",
-      "latencyMs": 5,
-      "indexBuildMs": 458,
-      "totalMs": 466,
-      "selectedCapabilityIds": [
-        "skill:repo:tdd"
-      ],
-      "unknownCapabilityReferences": 0,
-      "schemaValid": true
-    },
-    "regeneratedDraftId": "draft-8f400531-b4a2-4798-a473-c43e1a5c7637",
-    "adopt": {
-      "count": 1,
-      "draftId": "draft-8f400531-b4a2-4798-a473-c43e1a5c7637",
-      "requestIdPresent": true,
-      "bypass": true,
-      "editDistance": 30,
-      "generatedLength": 554,
-      "adoptedLength": 584
-    },
     "counts": {
-      "draftRequested": 2,
-      "draftGenerated": 2,
-      "draftCopied": 1,
-      "draftAdopted": 1,
-      "teleprompterToggled": 2,
-      "sessionEventProbes": 7,
-      "sessionEventProbeUserMessages": 1,
-      "sessionEventProbeTurnStarts": 1
-    }
+      "suggestionsShown": 4,
+      "suggestionCopied": 1,
+      "suggestionFilled": 2,
+      "suggestFailed": 0
+    },
+    "suggestionIdsShown": [
+      "skill:repo:in-your-own-words",
+      "skill:repo:tdd",
+      "tool:native:pwsh",
+      "skill:repo:grilling",
+      "command:plan",
+      "tool:native:ask_user_question",
+      "command:compact",
+      "skill:repo:handoff",
+      "skill:repo:grill-me"
+    ]
   },
   "session": {
     "baselineEventCount": 4,
-    "afterAdopt": {
-      "newEventTypes": [
-        "agent/inbox/spliced",
-        "turn/start",
-        "agent/inbox/spliced",
-        "step/start",
-        "system/message",
-        "user/message",
-        "user/message",
-        "user/message",
-        "user/message",
-        "request/header",
-        "request/context",
-        "session/title",
-        "session/title-llm-request",
-        "assistant/attempt",
-        "step/end",
-        "turn/end"
-      ],
-      "userMessagesWithSourceUser": 1,
+    "afterFirstSend": {
+      "userMessages": 1,
       "turnStarts": 1,
-      "toolCalls": 0,
-      "totalEventsBefore": 4,
-      "totalEventsAfter": 20
+      "userMessageText": "/in-your-own-words 我想写个提醒每天饮食、减肥的程序"
+    },
+    "afterTurns": {
+      "userMessages": 4,
+      "turnStarts": 4,
+      "toolCalls": 0
     }
   },
   "index": {
-    "verified": 109,
+    "persistedVerified": 109,
     "invalid": 0,
-    "recommendable": 90,
-    "nonRecommendable": 19,
+    "recommendable": 106,
+    "nonRecommendable": 3,
     "byType": {
       "skill": 67,
       "shared-tool": 1,
@@ -119,77 +95,53 @@
   },
   "contrast": {
     "ready": {
-      "composerHint": {
+      "suggestionLine": {
+        "ratio": 18.9,
+        "color": "rgb(15, 17, 21)",
+        "background": "rgb(255, 255, 255)"
+      },
+      "suggestionDescription": {
+        "ratio": 18.9,
+        "color": "rgb(15, 17, 21)",
+        "background": "rgb(255, 255, 255)"
+      },
+      "suggestionWhyNow": {
         "ratio": 5.8,
         "color": "rgb(97, 102, 107)",
         "background": "rgb(255, 255, 255)"
       },
-      "sendButton": {
+      "kindLabel": {
+        "ratio": 5.8,
+        "color": "rgb(97, 102, 107)",
+        "background": "rgb(255, 255, 255)"
+      },
+      "copyButton": {
+        "ratio": 18.9,
+        "color": "rgb(15, 17, 21)",
+        "background": "rgb(255, 255, 255)"
+      },
+      "fillButton": {
         "ratio": 18.9,
         "color": "rgb(255, 255, 255)",
         "background": "rgb(15, 17, 21)"
       },
-      "toggleLabelOn": {
-        "ratio": 16.04,
-        "color": "rgb(15, 17, 21)",
-        "background": "rgb(228, 237, 253)"
-      },
-      "toggleStateOn": {
-        "ratio": 4.92,
-        "color": "rgb(97, 102, 107)",
-        "background": "rgb(228, 237, 253)"
-      },
-      "panelMeta": {
+      "contextText": {
         "ratio": 5.8,
         "color": "rgb(97, 102, 107)",
         "background": "rgb(255, 255, 255)"
       },
-      "draftEditor": {
+      "dockButton": {
         "ratio": 18.9,
         "color": "rgb(15, 17, 21)",
-        "background": "rgb(255, 255, 255)"
-      },
-      "adoptButton": {
-        "ratio": 18.9,
-        "color": "rgb(255, 255, 255)",
-        "background": "rgb(15, 17, 21)"
-      },
-      "capabilityMeta": {
-        "ratio": 5.8,
-        "color": "rgb(97, 102, 107)",
-        "background": "rgb(255, 255, 255)"
-      }
-    },
-    "error": {
-      "panelError": {
-        "ratio": 18.9,
-        "color": "rgb(15, 17, 21)",
-        "background": "rgb(255, 255, 255)"
-      }
-    },
-    "adopted": {
-      "adoptedBadge": {
-        "ratio": 18.9,
-        "color": "rgb(15, 17, 21)",
-        "background": "rgb(255, 255, 255)"
-      },
-      "adoptedToggleLabel": {
-        "ratio": 16.04,
-        "color": "rgb(15, 17, 21)",
-        "background": "rgb(228, 237, 253)"
-      },
-      "adoptedDraft": {
-        "ratio": 5.8,
-        "color": "rgb(97, 102, 107)",
         "background": "rgb(255, 255, 255)"
       }
     }
   },
   "browserConsoleErrors": [],
-  "completedAt": "2026-12-28T08:25:28.621Z",
+  "completedAt": "2026-12-28T13:29:48.974Z",
   "ok": true,
   "serverLog": {
-    "stdout": "dsh web: http://127.0.0.1:60563/?token=[redacted]\n",
+    "stdout": "dsh web: http://127.0.0.1:49215/?token=[redacted]\n",
     "stderr": "",
     "exitCode": 1
   }

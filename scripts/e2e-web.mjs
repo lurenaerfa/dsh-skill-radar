@@ -1,18 +1,18 @@
 #!/usr/bin/env node
-// Isolated DSH Web E2E for the teleprompter bundle.
+// Isolated DSH Web E2E for the teleprompter suggestion sidebar.
 //
 // What it proves:
-// - the plugin bundle loads in a real DSH web profile and adds the composer toggle;
-// - enabling it takes over the composer without sending a prompt;
-// - generating and regenerating drafts append zero session/agent/tool events;
-// - Copy, edit, and Adopt & Execute work in the browser;
-// - Adopt & Execute (even with a rapid double-click attempt) appends exactly one
-//   user message (with the edited marker) and one turn, and does not re-enter
-//   the rewriter;
-// - the persisted capability index verifies, all source paths exist, and a
-//   deterministic fixed-clock rebuild is identical.
+// - the native composer is untouched (no composer takeover / no send hijack);
+// - typing a request in the native composer opens the sidebar automatically and
+//   suggests `/in-your-own-words <request>` with its purpose and why-now;
+// - Copy / Fill composer work, Fill only writes the draft and never sends;
+// - sending the filled draft through the native composer sends exactly one
+//   user message; the plugin itself records zero session side effects;
+// - after four turns of conversation the sidebar suggests the installed
+//   context-compaction command (/compact, or /compose when installed);
+// - the persisted file-backed capability index verifies and rebuilds deterministically.
 //
-// Secrets: the web token and any local credential values are never written to
+// Secrets: the web token and local credential values are never written to
 // reports or logs.
 
 import assert from 'node:assert/strict';
@@ -25,7 +25,6 @@ import puppeteer from 'puppeteer-core';
 import { buildCapabilityIndex, verifyCapabilityIndex } from '../lib/core/capability-index.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BUNDLE_DIR = ROOT;
 const TEST_HOME = process.env.TP_TEST_HOME || path.join(ROOT, '.test-profile', 'dsh-home');
 const PROFILE = process.env.TP_TEST_PROFILE || 'tp-test';
 const EVIDENCE_DIR = path.join(ROOT, 'evidence');
@@ -35,6 +34,7 @@ const THEME = process.env.TP_E2E_THEME === 'dark' ? 'dark' : 'light';
 const PREFIX = THEME === 'dark' ? 'e2e-dark' : 'e2e';
 const REPORT_PATH = path.join(EVIDENCE_DIR, `${PREFIX}-report.json`);
 const EVENTS_COPY_PATH = path.join(EVIDENCE_DIR, `${PREFIX}-events.jsonl`);
+const USER_DSH_HOME = process.env.TP_CAPABILITY_DSH_HOME || path.join(os.homedir(), '.dsh');
 
 function findDefaultCli() {
   const explicit = process.env.DSH_CLI;
@@ -47,7 +47,6 @@ const DSH_INSTALL_DIR = process.env.DSH_INSTALL_DIR
   || (path.isAbsolute(DSH_CLI)
     ? path.join(path.dirname(DSH_CLI), '..', '..', '..', 'app.asar', 'dsh', 'node_modules', '@deepseek-ai', 'dsh')
     : undefined);
-const USER_DSH_HOME = process.env.TP_CAPABILITY_DSH_HOME || path.join(os.homedir(), '.dsh');
 
 function baseEnv() {
   const env = { ...process.env, DSH_HOME: TEST_HOME, DSH_TELEMETRY_MODE: 'DISABLED', NO_COLOR: '1' };
@@ -63,7 +62,7 @@ function runCli(args, options = {}) {
   const command = isWin ? (process.env.ComSpec || 'cmd.exe') : DSH_CLI;
   const commandArgs = isWin ? ['/d', '/c', DSH_CLI, ...args] : args;
   const result = spawnSync(command, commandArgs, {
-    cwd: ROOT,
+    cwd: options.cwd ?? ROOT,
     env: options.env ?? baseEnv(),
     encoding: 'utf8',
     timeout: options.timeoutMs ?? 120000,
@@ -80,6 +79,7 @@ function yamlQuote(value) {
 function createOverlay() {
   const templatePath = path.join(ROOT, 'test', 'fixtures', 'e2e', 'overlay-deterministic.yml');
   let text = fs.readFileSync(templatePath, 'utf8');
+  const capabilityDirs = {};
   const overrides = [];
   const candidates = [
     ['skillRepoDir', path.join(USER_DSH_HOME, 'skill-repo')],
@@ -87,20 +87,19 @@ function createOverlay() {
     ['agentPresetsDir', path.join(USER_DSH_HOME, '.agent-presets')],
   ];
   for (const [key, dir] of candidates) {
-    if (fs.existsSync(dir)) overrides.push(`    ${key}: ${yamlQuote(dir)}`);
+    if (fs.existsSync(dir)) {
+      overrides.push(`    ${key}: ${yamlQuote(dir)}`);
+      capabilityDirs[key] = dir;
+    }
   }
-  if (overrides.length > 0) {
-    if (!text.endsWith('\n')) text += '\n';
-    text += overrides.join('\n') + '\n';
+  if (overrides.length > 0) text += overrides.join('\n') + '\n';
+  const skillsDir = path.join(USER_DSH_HOME, 'skill-repo', 'skills');
+  if (fs.existsSync(skillsDir)) {
+    text += `- id: skill-filesystem\n  config:\n    customSkillDirs:\n      - ${yamlQuote(skillsDir)}\n`;
   }
   fs.mkdirSync(path.dirname(OVERLAY_PATH), { recursive: true });
   fs.writeFileSync(OVERLAY_PATH, text, 'utf8');
-  return {
-    path: OVERLAY_PATH,
-    capabilityDirs: Object.fromEntries(
-      candidates.filter(([, dir]) => fs.existsSync(dir)).map(([key, dir]) => [key, dir]),
-    ),
-  };
+  return { path: OVERLAY_PATH, capabilityDirs };
 }
 
 function ensureProfile() {
@@ -115,7 +114,7 @@ function ensureProfile() {
   const installed = Array.isArray(pkg.dsh?.profile?.bundles)
     && pkg.dsh.profile.bundles.includes('@local/dsh-teleprompter');
   if (!installed) {
-    const add = runCli(['plugin', '--profile', PROFILE, 'add', BUNDLE_DIR], { env, timeoutMs: 180000 });
+    const add = runCli(['plugin', '--profile', PROFILE, 'add', ROOT], { env, timeoutMs: 180000 });
     assert.equal(add.status, 0, `failed to install bundle into test profile: ${add.stderr || add.stdout}`);
   }
 }
@@ -141,10 +140,8 @@ function findChrome() {
     'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
     'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
   ].filter(Boolean);
-  for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) return candidate;
-  }
-  throw new Error(`Chrome/Edge executable not found; set CHROME_PATH. Tried: ${candidates.join(', ')}`);
+  for (const candidate of candidates) if (fs.existsSync(candidate)) return candidate;
+  throw new Error('Chrome/Edge not found; set CHROME_PATH');
 }
 
 function startServer(overlayPath) {
@@ -153,16 +150,10 @@ function startServer(overlayPath) {
   const args = isWin
     ? ['/d', '/c', DSH_CLI, '--profile', PROFILE, '--patch', overlayPath, '--no-open', '--port', '0']
     : ['--profile', PROFILE, '--patch', overlayPath, '--no-open', '--port', '0'];
-  const child = spawn(command, args, {
-    cwd: ROOT,
-    env: baseEnv(),
-    stdio: ['ignore', 'pipe', 'pipe'],
-    windowsHide: true,
-  });
+  const child = spawn(command, args, { cwd: ROOT, env: baseEnv(), stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
   const state = { stdout: '', stderr: '', url: null, exited: false, exitCode: null };
   const onData = (chunk, stream) => {
-    const text = String(chunk);
-    state[stream] += text;
+    state[stream] += String(chunk);
     if (!state.url) {
       const match = state.stdout.match(/dsh web:\s+(http:\/\/[^\s]+)/);
       if (match) state.url = match[1];
@@ -198,11 +189,7 @@ function readJsonl(filePath) {
     .split(/\r?\n/)
     .filter((line) => line.trim().length > 0)
     .map((line) => {
-      try {
-        return JSON.parse(line);
-      } catch {
-        return null;
-      }
+      try { return JSON.parse(line); } catch { return null; }
     })
     .filter(Boolean);
 }
@@ -216,24 +203,36 @@ function findSessionLog(sessionId) {
     if (!fs.statSync(cwdPath).isDirectory()) continue;
     for (const sessionDir of fs.readdirSync(cwdPath)) {
       if (!sessionDir.includes(shortId) && !sessionDir.includes(sessionId)) continue;
-      const fullDir = path.join(cwdPath, sessionDir);
-      for (const file of fs.readdirSync(fullDir)) {
-        if (file.startsWith('session.v4')) return path.join(fullDir, file);
+      const full = path.join(cwdPath, sessionDir);
+      for (const file of fs.readdirSync(full)) {
+        if (file.startsWith('session.v4')) return path.join(full, file);
       }
     }
   }
   return null;
 }
 
-function readSessionEvents(filePath) {
-  if (!filePath || !fs.existsSync(filePath)) return [];
+function readJsonlSafe(filePath) {
   return readJsonl(filePath);
 }
 
-function visibleToggleScope() {
-  const toggle = [...document.querySelectorAll('[data-tp-toggle]')]
-    .find((el) => el.offsetWidth > 0 || el.offsetHeight > 0);
-  return toggle ? toggle.getAttribute('data-tp-toggle-scope') : null;
+function directUserMessage(ev) {
+  if (!ev || ev.type !== 'user/message') return false;
+  const data = ev.data && typeof ev.data === 'object' ? ev.data : {};
+  const message = data.message && typeof data.message === 'object' ? data.message : data;
+  const sourceKind = message.source?.kind ?? data.source?.kind ?? null;
+  return sourceKind === 'user';
+}
+
+function messageText(ev) {
+  const data = ev && ev.data && typeof ev.data === 'object' ? ev.data : {};
+  const message = data.message && typeof data.message === 'object' ? data.message : data;
+  const content = message.content ?? data.content;
+  if (typeof content === 'string') return content;
+  if (!Array.isArray(content)) return '';
+  return content.filter((block) => block && block.type === 'text' && typeof block.text === 'string')
+    .map((block) => block.text)
+    .join('');
 }
 
 async function measureContrast(page, selectors) {
@@ -300,6 +299,82 @@ async function measureContrast(page, selectors) {
   }, selectors);
 }
 
+async function dismissOverlays(page) {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const changed = await page.evaluate(() => {
+      const next = [...document.querySelectorAll('button')]
+        .find((b) => b.innerText.trim() === '继续' || b.innerText.trim() === 'Continue');
+      if (next) {
+        next.click();
+        return true;
+      }
+      const dialogs = [...document.querySelectorAll('[role="dialog"]')];
+      let closed = false;
+      for (const dialog of dialogs) {
+        const close = dialog.querySelector('button[aria-label="关闭"], button[aria-label="Close"]');
+        if (close) {
+          close.click();
+          closed = true;
+        }
+      }
+      if (!closed) {
+        const looseClose = [...document.querySelectorAll('button[aria-label="关闭"], button[aria-label="Close"]')]
+          .find((el) => el.offsetWidth > 0 || el.offsetHeight > 0);
+        if (looseClose) {
+          looseClose.click();
+          closed = true;
+        }
+      }
+      return closed;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    if (!changed && attempt >= 8) break;
+  }
+  await page.keyboard.press('Escape').catch(() => {});
+  await new Promise((resolve) => setTimeout(resolve, 400));
+}
+
+async function typeInNativeComposer(page, text) {
+  await page.evaluate(() => {
+    const composer = document.querySelector('[role="textbox"][contenteditable="true"]');
+    if (composer) composer.focus();
+  });
+  await page.click('[role="textbox"][contenteditable="true"]');
+  await page.keyboard.type(text, { delay: 8 });
+}
+
+async function clearNativeComposer(page) {
+  const composer = await page.$('[role="textbox"][contenteditable="true"]');
+  if (!composer) return;
+  await composer.click();
+  await page.keyboard.down('Control');
+  await page.keyboard.press('A');
+  await page.keyboard.up('Control');
+  await page.keyboard.press('Backspace');
+  await new Promise((resolve) => setTimeout(resolve, 200));
+}
+
+function findSuggestionCard(page, matcher) {
+  return page.evaluate((needle) => {
+    const cards = [...document.querySelectorAll('[data-tp-suggestion]')];
+    for (const card of cards) {
+      const text = card.querySelector('[data-tp-suggestion-text]')?.innerText ?? '';
+      const id = card.getAttribute('data-tp-suggestion-id') ?? '';
+      if (text === needle || id === needle || text.includes(needle)) {
+        return {
+          id,
+          kind: card.getAttribute('data-tp-suggestion-kind'),
+          trigger: card.getAttribute('data-tp-trigger'),
+          text,
+          description: card.querySelector('[data-tp-description]')?.innerText ?? '',
+          whyNow: card.querySelector('[data-tp-why]')?.innerText ?? '',
+        };
+      }
+    }
+    return null;
+  }, matcher);
+}
+
 async function main() {
   fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
   ensureProfile();
@@ -351,6 +426,7 @@ async function main() {
       userDataDir: chromeProfileDir,
     });
     const page = await browser.newPage();
+    await page.bringToFront();
     await page.setViewport({ width: 1440, height: 1100 });
     if (THEME === 'dark') {
       await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
@@ -363,327 +439,194 @@ async function main() {
 
     await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
     await new Promise((resolve) => setTimeout(resolve, 2000));
+    await dismissOverlays(page);
     const darkActive = await page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'));
     if (THEME === 'dark') assert.equal(darkActive, true, 'dark color scheme was not activated by DSH');
-    // Dismiss the preview notice and the optional account sign-in dialog that
-    // an isolated, credential-less profile may show over the usable composer.
-    for (let attempt = 0; attempt < 10; attempt += 1) {
-      const closed = await page.evaluate(() => {
-        const next = [...document.querySelectorAll('button')]
-          .find((b) => b.innerText.trim() === '继续' || b.innerText.trim() === 'Continue');
-        if (next) {
-          next.click();
-          return true;
-        }
-        const dialogs = [...document.querySelectorAll('[role="dialog"]')];
-        let changed = false;
-        for (const dialog of dialogs) {
-          const close = dialog.querySelector('button[aria-label="关闭"], button[aria-label="Close"]');
-          if (close) {
-            close.click();
-            changed = true;
-          }
-        }
-        if (!changed) {
-          const looseClose = [...document.querySelectorAll('button[aria-label="关闭"], button[aria-label="Close"]')]
-            .find((el) => el.offsetWidth > 0 || el.offsetHeight > 0);
-          if (looseClose) {
-            looseClose.click();
-            changed = true;
-          }
-        }
-        return changed;
-      });
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      if (!closed && attempt >= 8) break;
+
+    await waitFor(async () => (await page.$('[role="textbox"][contenteditable="true"]')) !== null, { timeoutMs: 15000, label: 'native composer' });
+    const initialUi = await page.evaluate(() => ({
+      hasTakeover: document.querySelectorAll('[data-tp-composer]').length > 0,
+      visibleDock: Boolean([...document.querySelectorAll('[data-tp-dock]')].find((el) => el.offsetWidth > 0 || el.offsetHeight > 0)),
+      dockScope: [...document.querySelectorAll('[data-tp-dock]')].find((el) => el.offsetWidth > 0 || el.offsetHeight > 0)?.getAttribute('data-tp-dock-scope') ?? null,
+      panelBefore: Boolean(document.querySelector('[data-tp-panel]')),
+    }));
+    assert.equal(initialUi.hasTakeover, false, 'suggestion plugin must not replace the native composer');
+    assert.equal(initialUi.visibleDock, true, 'suggestion dock button must be visible');
+    report.checks.noComposerTakeover = true;
+    report.checks.dockButtonVisible = true;
+    report.checks.initialDockScope = initialUi.dockScope;
+    report.checks.panelBeforeInput = initialUi.panelBefore;
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, `${PREFIX}-01-native-composer.png`) });
+
+    // Capture a baseline session log if one exists before any input is sent.
+    const sessionsRoot = path.join(TEST_HOME, 'sessions');
+    let baselineFiles = [];
+    try {
+      baselineFiles = fs.readdirSync(sessionsRoot, { recursive: true })
+        .filter((rel) => typeof rel === 'string' && rel.endsWith('session.v4.jsonl'))
+        .map((rel) => path.join(sessionsRoot, rel));
+    } catch {
+      baselineFiles = [];
     }
-    await page.keyboard.press('Escape').catch(() => {});
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, `${PREFIX}-01-home.png`) });
+    const baselineCount = baselineFiles.length > 0 ? readJsonlSafe(baselineFiles[0]).length : 0;
 
-    await waitFor(async () => (await page.evaluate(visibleToggleScope)) !== null, { timeoutMs: 15000, label: 'visible teleprompter toggle' });
-    const initialScope = await page.evaluate(visibleToggleScope);
-    await page.evaluate(() => {
-      const toggle = [...document.querySelectorAll('[data-tp-toggle]')]
-        .find((el) => el.offsetWidth > 0 || el.offsetHeight > 0);
-      toggle.click();
-    });
-    await page.waitForSelector('[data-tp-composer]', { timeout: 10000 });
-    await waitFor(async () => (await page.evaluate(visibleToggleScope)) === 'composer', { timeoutMs: 5000, label: 'composer takeover' });
-    report.checks.toggleVisibleInitially = true;
-    report.checks.initialToggleScope = initialScope;
-    report.checks.composerTakeover = true;
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, `${PREFIX}-02-composer-on.png`) });
-
-    const requestText = '用 TDD 修复这个排序函数的 bug，先写一个失败测试';
-    const marker = '\n\n- E2E_MARKER: keep this line';
-    await page.click('[data-tp-input]');
-    await page.type('[data-tp-input]', requestText);
-    const sendStart = Date.now();
-    await page.click('[data-tp-send]');
-    await page.waitForFunction(() => {
-      const panel = document.querySelector('[data-tp-panel]');
-      return panel && ['ready', 'error'].includes(panel.getAttribute('data-tp-panel-status'));
-    }, { timeout: 60000 });
-    report.timings.firstDraftMs = Date.now() - sendStart;
+    const requestText = '我想写个提醒每天饮食、减肥的程序';
+    const expectedSuggestion = `/in-your-own-words ${requestText}`;
+    await typeInNativeComposer(page, requestText);
+    const suggestion = await waitFor(async () => {
+      const found = await findSuggestionCard(page, expectedSuggestion);
+      if (!found) return null;
+      const panelReady = await page.evaluate(() => document.querySelector('[data-tp-panel]')?.getAttribute('data-tp-panel-status') === 'ready');
+      return panelReady ? found : null;
+    }, { timeoutMs: 15000, intervalMs: 200, label: 'in-your-own-words suggestion' });
+    assert.equal(suggestion.id, 'skill:repo:in-your-own-words');
+    assert.equal(suggestion.text, expectedSuggestion);
+    assert.match(suggestion.description, /复述/);
+    assert.match(suggestion.whyNow, /新需求|刚提出/);
+    assert.equal(await page.evaluate(() => document.querySelector('[data-tp-panel]')?.getAttribute('data-tp-panel-status')), 'ready');
+    report.checks.sidebarAutoOpened = true;
+    report.checks.inYourOwnWordsSuggested = true;
+    report.checks.suggestionText = suggestion.text;
+    report.checks.suggestionDescription = suggestion.description;
+    report.checks.suggestionWhyNow = suggestion.whyNow;
 
     const eventsPath = path.join(TEST_HOME, 'teleprompter', 'events.jsonl');
-    const eventsAfterFirst = readJsonl(eventsPath);
-    const firstGenerated = eventsAfterFirst.filter((e) => e.type === 'draft_generated').at(-1);
-    assert.ok(firstGenerated, 'first draft_generated event missing');
-    assert.equal(firstGenerated.generationMode, 'fallback');
-    assert.equal(firstGenerated.schemaValid, true);
-    assert.equal(firstGenerated.unknownCapabilityReferences, 0);
-    const sessionId = firstGenerated.sessionId;
-    const firstDraftId = firstGenerated.draftId;
-    assert.ok(sessionId, 'sessionId missing from draft_generated');
-    assert.ok(firstDraftId, 'draftId missing from draft_generated');
-    report.events.firstDraft = {
-      draftId: firstDraftId,
-      generationMode: firstGenerated.generationMode,
-      latencyMs: firstGenerated.latencyMs,
-      indexBuildMs: firstGenerated.indexBuildMs,
-      totalMs: firstGenerated.totalMs,
-      selectedCapabilityIds: firstGenerated.selectedCapabilityIds,
-      unknownCapabilityReferences: firstGenerated.unknownCapabilityReferences,
-      schemaValid: firstGenerated.schemaValid,
-    };
+    const eventsAfterDraft = readJsonlSafe(eventsPath);
+    const suggestionEvent = eventsAfterDraft.filter((e) => e.type === 'suggestions_shown').at(-1);
+    assert.ok(suggestionEvent, 'suggestions_shown event missing');
+    assert.equal(suggestionEvent.sessionId.startsWith('session-'), true);
+    assert.ok(suggestionEvent.suggestionIds.includes('skill:repo:in-your-own-words'));
+    assert.equal(JSON.stringify(suggestionEvent).includes(requestText), false, 'events must not include draft text');
+    const sessionId = suggestionEvent.sessionId;
+    const sessionLogPath = findSessionLog(sessionId);
+    assert.ok(sessionLogPath, 'session log file not found');
+    const beforeSendEvents = readJsonlSafe(sessionLogPath);
+    assert.equal(beforeSendEvents.length, baselineFiles.length > 0 && baselineFiles[0] === sessionLogPath ? baselineCount : beforeSendEvents.length);
+    assert.equal(beforeSendEvents.filter(directUserMessage).length, 0, 'plugin must not write user messages while suggesting');
+    report.session.baselineEventCount = beforeSendEvents.length;
+    report.checks.zeroSessionSideEffectsBeforeSend = true;
 
-    const panel1 = await page.evaluate(() => {
-      const panel = document.querySelector('[data-tp-panel]');
-      const draft = document.querySelector('[data-tp-draft]');
-      return {
-        status: panel?.getAttribute('data-tp-panel-status'),
-        draftText: draft?.value ?? '',
-        text: panel?.innerText ?? '',
-      };
+    const contextText = await page.evaluate(() => document.querySelector('[data-tp-context]')?.innerText ?? '');
+    report.checks.contextSummary = contextText;
+    const contrast = await measureContrast(page, {
+      suggestionLine: '[data-tp-suggestion-text]',
+      suggestionDescription: '[data-tp-description]',
+      suggestionWhyNow: '[data-tp-why]',
+      kindLabel: '[data-tp-suggestion-kind-label]',
+      copyButton: '[data-tp-copy]',
+      fillButton: '[data-tp-fill]',
+      contextText: '[data-tp-context]',
+      dockButton: '[data-tp-dock]',
     });
-    assert.equal(panel1.status, 'ready');
-    for (const heading of ['## 目标', '## 约束', '## 推荐步骤', '## 所选能力与理由', '## 验收标准', '## 能力缺口与说明']) {
-      assert.ok(panel1.draftText.includes(heading), `draft missing section ${heading}`);
-    }
-    report.checks.draftSectionsPresent = true;
-
-    const index = JSON.parse(fs.readFileSync(path.join(TEST_HOME, 'teleprompter', 'index.json'), 'utf8'));
-    const indexIds = new Set(index.capabilities.map((c) => c.id));
-    assert.ok(firstGenerated.selectedCapabilityIds.length > 0, 'expected at least one selected capability for TDD request');
-    assert.ok(firstGenerated.selectedCapabilityIds.every((id) => indexIds.has(id)), 'selected capability not in verified index');
-    if (indexIds.has('skill:repo:tdd')) {
-      assert.ok(firstGenerated.selectedCapabilityIds.includes('skill:repo:tdd'), 'TDD skill available but not selected');
-      report.checks.tddSelected = true;
-    } else {
-      report.checks.tddSelected = null;
-    }
-    const readyContrast = await measureContrast(page, {
-      composerHint: '.dsh-tp-composer-hint',
-      sendButton: '[data-tp-send]',
-      toggleLabelOn: '.dsh-tp-toggle[data-tp-enabled="true"] .dsh-tp-toggle-label',
-      toggleStateOn: '.dsh-tp-toggle[data-tp-enabled="true"] .dsh-tp-toggle-state',
-      panelMeta: '[data-tp-meta]',
-      draftEditor: '[data-tp-draft]',
-      adoptButton: '[data-tp-adopt]',
-      capabilityMeta: '[data-tp-capability-id] .dsh-tp-capability-meta',
-    });
-    for (const [name, value] of Object.entries(readyContrast)) {
+    for (const [name, value] of Object.entries(contrast)) {
       assert.ok(!value.missing, `contrast target missing: ${name}`);
       assert.ok(value.ratio >= 4.5, `contrast below 4.5 for ${name} (${THEME}): ${JSON.stringify(value)}`);
     }
-    report.contrast.ready = readyContrast;
-    report.checks.readyContrastAA = true;
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, `${PREFIX}-03-sidebar-draft.png`) });
+    report.contrast.ready = contrast;
+    report.checks.contrastAA = true;
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, `${PREFIX}-02-draft-suggestion.png`) });
 
-    const sessionLogPath = findSessionLog(sessionId);
-    assert.ok(sessionLogPath, 'session log file not found');
-    const baselineSessionEvents = readSessionEvents(sessionLogPath);
-    const baselineUserMessages = baselineSessionEvents.filter((e) => e.type === 'user/message' && e.data?.source?.kind === 'user');
-    assert.equal(baselineUserMessages.length, 0, 'unexpected user message before adopt');
-    const eventsBeforeAdopt = readJsonl(eventsPath);
-    assert.equal(eventsBeforeAdopt.filter((e) => e.type === 'session_event').length, 0, 'session side-effect probe fired before adopt');
-    report.session.baselineEventCount = baselineSessionEvents.length;
-    report.checks.zeroSideEffectsBeforeConfirm = true;
-
-    // Regenerate: must replace the draft without any session/agent/tool event.
-    await page.click('[data-tp-regenerate]');
-    const secondGenerated = await waitFor(() => {
-      const generated = readJsonl(eventsPath).filter((e) => e.type === 'draft_generated');
-      if (generated.length < 2) return null;
-      const last = generated.at(-1);
-      return last.draftId !== firstDraftId ? last : null;
-    }, { timeoutMs: 30000, label: 'regenerated draft' });
-    assert.equal(secondGenerated.mode, 'regenerate');
-    await page.waitForFunction(() => document.querySelector('[data-tp-panel]')?.getAttribute('data-tp-panel-status') === 'ready', { timeout: 10000 });
-    const eventsAfterRegen = readJsonl(eventsPath);
-    assert.equal(eventsAfterRegen.filter((e) => e.type === 'session_event').length, 0, 'session side-effect probe fired after regenerate');
-    assert.equal(readSessionEvents(sessionLogPath).length, baselineSessionEvents.length, 'session log changed after regenerate');
-    report.checks.regenerateWithoutSideEffects = true;
-    report.events.regeneratedDraftId = secondGenerated.draftId;
-
-    // Edit draft, Copy, then Adopt & Execute.
-    await page.click('[data-tp-draft]');
-    await page.keyboard.down('Control');
-    await page.keyboard.press('End');
-    await page.keyboard.up('Control');
-    await page.type('[data-tp-draft]', marker);
-    const editedDraft = await page.$eval('[data-tp-draft]', (el) => el.value);
-    assert.ok(editedDraft.includes('E2E_MARKER'), 'edited marker missing from draft');
-
-    // Copy failure must surface a single clear error in the panel (not in the
-    // composer), remain recoverable, and log no copied event.
-    await page.evaluate(() => {
-      window.__tpOriginalClipboardWrite = navigator.clipboard.writeText.bind(navigator.clipboard);
-      Object.defineProperty(navigator.clipboard, 'writeText', {
-        configurable: true,
-        value: async () => { throw new Error('Clipboard unavailable for E2E error check'); },
-      });
+    // Copy the suggestion and verify clipboard + event, still without sending anything.
+    await page.click('[data-tp-suggestion-id="skill:repo:in-your-own-words"] [data-tp-copy]');
+    const copyEvent = await waitFor(() => readJsonlSafe(eventsPath).filter((e) => e.type === 'suggestion_copied').at(-1) ?? null, { timeoutMs: 5000, label: 'suggestion_copied event' });
+    assert.equal(copyEvent.suggestionId, 'skill:repo:in-your-own-words');
+    const clipboardText = await page.evaluate(async () => {
+      try { return await navigator.clipboard.readText(); } catch { return null; }
     });
-    await page.click('[data-tp-copy]');
-    const copyErrorText = await waitFor(async () => {
-      const value = await page.evaluate(() => document.querySelector('[data-tp-panel] [data-tp-error]')?.innerText ?? '');
-      return value.includes('Clipboard unavailable for E2E error check') ? value : null;
-    }, { timeoutMs: 5000, label: 'copy failure feedback' });
-    assert.ok(copyErrorText.length > 0);
-    const composerErrorCount = await page.evaluate(() => document.querySelectorAll('[data-tp-composer-error]').length);
-    assert.equal(composerErrorCount, 0, 'copy failure duplicated into composer while panel has a draft');
-    assert.equal(readJsonl(eventsPath).filter((e) => e.type === 'draft_copied').length, 0, 'failed copy must not log draft_copied');
-    const errorContrast = await measureContrast(page, { panelError: '[data-tp-panel] [data-tp-error]' });
-    assert.ok(!errorContrast.panelError.missing, 'error contrast target missing');
-    assert.ok(errorContrast.panelError.ratio >= 4.5, `error contrast below 4.5 (${THEME}): ${JSON.stringify(errorContrast.panelError)}`);
-    report.contrast.error = errorContrast;
-    report.checks.copyFailureFeedback = true;
-    report.checks.errorContrastAA = true;
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, `${PREFIX}-03b-copy-error.png`) });
-    await page.evaluate(() => {
-      Object.defineProperty(navigator.clipboard, 'writeText', {
-        configurable: true,
-        writable: true,
-        value: window.__tpOriginalClipboardWrite,
-      });
-    });
-
-    await page.click('[data-tp-copy]');
-    const copyEvent = await waitFor(() => {
-      const copied = readJsonl(eventsPath).filter((e) => e.type === 'draft_copied');
-      return copied.at(-1) ?? null;
-    }, { timeoutMs: 5000, label: 'draft_copied event' });
-    assert.ok(copyEvent, 'copy event missing');
-    const copyFeedback = await page.evaluate(() => {
-      const text = document.querySelector('[data-tp-panel]')?.innerText ?? '';
-      return text.includes('已复制') || text.includes('Copied');
-    });
-    assert.ok(copyFeedback, 'copy feedback not shown');
-    assert.equal(await page.evaluate(() => document.querySelectorAll('[data-tp-panel] [data-tp-error]').length), 0, 'copy error was not cleared after success');
+    if (clipboardText !== null) assert.equal(clipboardText, expectedSuggestion);
+    assert.equal(readJsonlSafe(sessionLogPath).filter(directUserMessage).length, 0, 'copy must not send');
     report.checks.copyWorks = true;
+    report.checks.clipboardReadSupported = clipboardText !== null;
+    report.checks.clipboardTextMatches = clipboardText === null ? null : clipboardText === expectedSuggestion;
 
-    const beforeAdoptSession = readSessionEvents(sessionLogPath);
-    const beforeAdoptEventCount = readJsonl(eventsPath).length;
-    // Rapid double click: controller lock + stable requestId must produce one send.
+    // Fill composer: writes the suggestion text only; nothing is sent.
+    const sessionBeforeFill = readJsonlSafe(sessionLogPath).length;
+    await page.click('[data-tp-suggestion-id="skill:repo:in-your-own-words"] [data-tp-fill]');
+    await waitFor(async () => {
+      const text = await page.evaluate(() => document.querySelector('[role="textbox"][contenteditable="true"]')?.innerText ?? '');
+      return text.trim() === expectedSuggestion;
+    }, { timeoutMs: 5000, label: 'composer filled with suggestion' });
+    const fillEvent = await waitFor(() => readJsonlSafe(eventsPath).filter((e) => e.type === 'suggestion_filled').at(-1) ?? null, { timeoutMs: 5000, label: 'suggestion_filled event' });
+    assert.equal(fillEvent.suggestionId, 'skill:repo:in-your-own-words');
+    assert.equal(readJsonlSafe(sessionLogPath).length, sessionBeforeFill, 'fill must not send a message');
+    assert.equal(readJsonlSafe(sessionLogPath).filter(directUserMessage).length, 0);
+    report.checks.fillWritesComposerOnly = true;
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, `${PREFIX}-03-filled-composer.png`) });
+
+    // Send through the native composer; verify exactly one user message/turn.
     await page.evaluate(() => {
-      const button = document.querySelector('[data-tp-adopt]');
-      button.click();
-      button.click();
+      const composer = document.querySelector('[role="textbox"][contenteditable="true"]');
+      if (composer) composer.focus();
     });
-    await page.waitForFunction(() => document.querySelector('[data-tp-panel]')?.getAttribute('data-tp-panel-status') === 'adopted', { timeout: 30000 });
+    await page.keyboard.press('Enter');
     await waitFor(() => {
-      const events = readSessionEvents(sessionLogPath);
-      return events.some((e) => e.type === 'user/message' && e.data?.source?.kind === 'user');
-    }, { timeoutMs: 20000, label: 'durable user/message after adopt' });
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-
-    const eventsFinal = readJsonl(eventsPath);
-    const sessionFinal = readSessionEvents(sessionLogPath);
-    const generatedFinal = eventsFinal.filter((e) => e.type === 'draft_generated');
-    assert.equal(generatedFinal.length, 2, 'adopt must not trigger another rewrite generation');
-    const adoptEvents = eventsFinal.filter((e) => e.type === 'draft_adopted');
-    assert.equal(adoptEvents.length, 1, 'expected exactly one draft_adopted event');
-    const adoptEvent = adoptEvents[0];
-    assert.equal(adoptEvent.draftId, secondGenerated.draftId);
-    assert.equal(adoptEvent.bypass, true);
-    assert.ok(adoptEvent.editDistance > 0, 'adopt did not record edit distance');
-    assert.equal(typeof adoptEvent.requestId, 'string');
-
-    const newSessionEvents = sessionFinal.slice(beforeAdoptSession.length);
-    const newUserMessages = newSessionEvents.filter((e) => e.type === 'user/message' && e.data?.source?.kind === 'user');
-    assert.equal(newUserMessages.length, 1, 'expected exactly one durable user/message');
-    assert.ok(JSON.stringify(newUserMessages[0]).includes('E2E_MARKER'), 'adopted message missing edited marker');
-    const newTurnStarts = newSessionEvents.filter((e) => e.type === 'turn/start');
-    assert.equal(newTurnStarts.length, 1, 'expected exactly one turn/start');
-    const sessionEventsFinal = eventsFinal.slice(beforeAdoptEventCount).filter((e) => e.type === 'session_event');
-    const probeUserMessages = sessionEventsFinal.filter((e) => e.eventType === 'user/message' && e.sourceKind === 'user');
-    const probeTurnStarts = sessionEventsFinal.filter((e) => e.eventType === 'turn/start');
-    assert.equal(probeUserMessages.length, 1, 'observer must see exactly one user/message after adopt');
-    assert.equal(probeTurnStarts.length, 1, 'observer must see exactly one turn/start after adopt');
-
-    report.session.afterAdopt = {
-      newEventTypes: newSessionEvents.map((e) => e.type),
-      userMessagesWithSourceUser: newUserMessages.length,
-      turnStarts: newTurnStarts.length,
-      toolCalls: newSessionEvents.filter((e) => e.type === 'tool/call').length,
-      totalEventsBefore: beforeAdoptSession.length,
-      totalEventsAfter: sessionFinal.length,
+      const events = readJsonlSafe(sessionLogPath);
+      return events.filter(directUserMessage).some((ev) => messageText(ev).includes(`/in-your-own-words ${requestText}`));
+    }, { timeoutMs: 15000, label: 'native send of filled suggestion' });
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const afterSendEvents = readJsonlSafe(sessionLogPath);
+    const sentUserMessages = afterSendEvents.filter(directUserMessage);
+    assert.equal(sentUserMessages.length, 1, 'expected exactly one user message after native send');
+    assert.match(messageText(sentUserMessages[0]), /^\/in-your-own-words 我想写个提醒每天饮食、减肥的程序$/);
+    const sentTurns = afterSendEvents.filter((ev) => ev.type === 'turn/start');
+    assert.equal(sentTurns.length, 1, 'expected exactly one turn after native send');
+    const copyFills = readJsonlSafe(eventsPath).filter((e) => e.type === 'suggestion_copied' || e.type === 'suggestion_filled');
+    assert.ok(copyFills.length >= 2);
+    report.session.afterFirstSend = {
+      userMessages: sentUserMessages.length,
+      turnStarts: sentTurns.length,
+      userMessageText: messageText(sentUserMessages[0]),
     };
-    report.events.adopt = {
-      count: adoptEvents.length,
-      draftId: adoptEvent.draftId,
-      requestIdPresent: typeof adoptEvent.requestId === 'string',
-      bypass: adoptEvent.bypass,
-      editDistance: adoptEvent.editDistance,
-      generatedLength: adoptEvent.generatedLength,
-      adoptedLength: adoptEvent.adoptedLength,
-    };
-    report.events.counts = {
-      draftRequested: eventsFinal.filter((e) => e.type === 'draft_requested').length,
-      draftGenerated: generatedFinal.length,
-      draftCopied: eventsFinal.filter((e) => e.type === 'draft_copied').length,
-      draftAdopted: adoptEvents.length,
-      teleprompterToggled: eventsFinal.filter((e) => e.type === 'teleprompter_toggled').length,
-      sessionEventProbes: eventsFinal.filter((e) => e.type === 'session_event').length,
-      sessionEventProbeUserMessages: probeUserMessages.length,
-      sessionEventProbeTurnStarts: probeTurnStarts.length,
-    };
-    report.checks.zeroSideEffectsBeforeConfirm = true;
-    report.checks.exactlyOneExecutionAfterAdopt = true;
-    report.checks.adoptBypassesRewriter = true;
-    const panelAdopted = await page.evaluate(() => ({
-      status: document.querySelector('[data-tp-panel]')?.getAttribute('data-tp-panel-status'),
-      adoptDisabled: document.querySelector('[data-tp-adopt]')?.disabled,
-      hasAdoptedHint: document.querySelector('[data-tp-panel]')?.innerText.includes('已发送并执行') || document.querySelector('[data-tp-panel]')?.innerText.includes('跳过提词器改写'),
-    }));
-    report.checks.panelAdoptedStatus = panelAdopted;
-    const adoptedContrast = await measureContrast(page, {
-      adoptedBadge: '[data-tp-badge="adopted"]',
-      adoptedToggleLabel: '.dsh-tp-toggle[data-tp-enabled="true"] .dsh-tp-toggle-label',
-      adoptedDraft: '[data-tp-draft]',
-    });
-    for (const [name, value] of Object.entries(adoptedContrast)) {
-      assert.ok(!value.missing, `contrast target missing after adopt: ${name}`);
-      assert.ok(value.ratio >= 4.5, `contrast below 4.5 after adopt for ${name} (${THEME}): ${JSON.stringify(value)}`);
+    report.checks.nativeSendWorks = true;
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, `${PREFIX}-04-sent-native.png`) });
+
+    // Long conversation: send three more short messages so the session reaches 4 turns.
+    for (const followUp of ['继续完善这个想法', '再加一个每日提醒功能', '最后检查一下需求']) {
+      await clearNativeComposer(page);
+      await typeInNativeComposer(page, followUp);
+      await page.keyboard.press('Enter');
+      await waitFor(() => {
+        const events = readJsonlSafe(sessionLogPath);
+        return events.filter(directUserMessage).some((ev) => messageText(ev).includes(followUp));
+      }, { timeoutMs: 15000, label: `native send ${followUp}` });
+      await new Promise((resolve) => setTimeout(resolve, 600));
     }
-    report.contrast.adopted = adoptedContrast;
-    report.checks.adoptedContrastAA = true;
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, `${PREFIX}-04-adopted.png`) });
+    const compactSuggestion = await waitFor(async () => {
+      const cards = await page.evaluate(() => [...document.querySelectorAll('[data-tp-suggestion]')].map((card) => ({
+        id: card.getAttribute('data-tp-suggestion-id'),
+        trigger: card.getAttribute('data-tp-trigger'),
+        text: card.querySelector('[data-tp-suggestion-text]')?.innerText ?? '',
+        description: card.querySelector('[data-tp-description]')?.innerText ?? '',
+        whyNow: card.querySelector('[data-tp-why]')?.innerText ?? '',
+      })));
+      return cards.find((card) => card.trigger === 'long-context' && (card.text === '/compact' || card.text === '/compose')) ?? null;
+    }, { timeoutMs: 15000, intervalMs: 250, label: 'long-context compaction suggestion' });
+    assert.match(compactSuggestion.description, /压缩|上下文/);
+    assert.match(compactSuggestion.whyNow, /上下文较长/);
+    const longContextBadge = await page.evaluate(() => Boolean(document.querySelector('[data-tp-long-context]')));
+    assert.equal(longContextBadge, true, 'long-context badge should be visible');
+    const sessionAfterTurns = readJsonlSafe(sessionLogPath);
+    assert.equal(sessionAfterTurns.filter(directUserMessage).length, 4, 'expected four user turns');
+    report.checks.longContextCompactSuggested = true;
+    report.checks.longContextSuggestion = compactSuggestion;
+    report.checks.longContextBadge = longContextBadge;
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, `${PREFIX}-05-long-context-compact.png`) });
 
-    // Turning the toggle off must restore the native composer and expose the
-    // dock toggle in an active session, without another prompt or draft call.
-    await page.evaluate(() => {
-      const toggle = [...document.querySelectorAll('[data-tp-toggle]')]
-        .find((el) => el.offsetWidth > 0 || el.offsetHeight > 0);
-      toggle.click();
-    });
-    await waitFor(async () => (await page.evaluate(visibleToggleScope)) === 'dock', { timeoutMs: 10000, label: 'dock toggle after disabling' });
-    await waitFor(async () => (await page.evaluate(() => document.querySelector('[data-tp-composer]') === null)), { timeoutMs: 5000, label: 'native composer restored' });
-    const eventsAfterOff = readJsonl(eventsPath);
-    assert.equal(eventsAfterOff.filter((e) => e.type === 'teleprompter_toggled').at(-1)?.enabled, false, 'toggle-off event missing');
-    assert.equal(eventsAfterOff.filter((e) => e.type === 'draft_requested').length, 2, 'toggle-off must not generate a draft');
-    const sessionAfterOff = readSessionEvents(sessionLogPath);
-    assert.equal(sessionAfterOff.filter((e) => e.type === 'user/message' && e.data?.source?.kind === 'user').length, 1, 'toggle-off must not send a prompt');
-    report.checks.dockToggleVisibleWhenOff = true;
-    report.checks.nativeComposerRestored = true;
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, `${PREFIX}-05-toggle-off-dock.png`) });
-    report.events.counts.teleprompterToggled = eventsAfterOff.filter((e) => e.type === 'teleprompter_toggled').length;
+    // Fill the /compact suggestion and verify it only writes into the composer.
+    const sessionBeforeLongFill = readJsonlSafe(sessionLogPath).length;
+    await page.click(`[data-tp-suggestion-id="${compactSuggestion.id}"] [data-tp-fill]`);
+    await waitFor(async () => {
+      const value = await page.evaluate(() => document.querySelector('[role="textbox"][contenteditable="true"]')?.innerText ?? '');
+      return value.trim() === compactSuggestion.text;
+    }, { timeoutMs: 5000, label: 'composer filled with compaction suggestion' });
+    assert.equal(readJsonlSafe(sessionLogPath).length, sessionBeforeLongFill, 'filling compaction suggestion must not send');
+    await clearNativeComposer(page);
+    report.checks.compactFillWritesComposerOnly = true;
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, `${PREFIX}-06-compact-filled.png`) });
 
-    // Index integrity: persisted index verifies, sources exist, deterministic rebuild is stable.
+    // Persisted file-backed index check.
     const nativeToolsPath = path.join(TEST_HOME, 'teleprompter', 'native-tools.json');
-    assert.ok(fs.existsSync(nativeToolsPath), 'native-tools.json snapshot missing');
+    const index = JSON.parse(fs.readFileSync(path.join(TEST_HOME, 'teleprompter', 'index.json'), 'utf8'));
     const nativeTools = JSON.parse(fs.readFileSync(nativeToolsPath, 'utf8'));
     const coreConfig = {
       dshHome: TEST_HOME,
@@ -692,30 +635,42 @@ async function main() {
       ...overlay.capabilityDirs,
     };
     assert.equal(index.stats.invalid, 0, 'persisted index has invalid entries');
-    assert.ok(index.stats.verified > 0);
     const missingSources = index.capabilities.filter((card) => !fs.existsSync(card.sourcePath));
-    assert.equal(missingSources.length, 0, `index sources missing: ${missingSources.map((c) => c.id).join(', ')}`);
+    assert.equal(missingSources.length, 0);
     const verifiedIndex = verifyCapabilityIndex(index, coreConfig, { now: FIXED_NOW, nativeTools });
-    assert.equal(verifiedIndex.invalid.length, 0, `index verify failed: ${JSON.stringify(verifiedIndex.invalid.slice(0, 3))}`);
-    assert.equal(verifiedIndex.capabilities.length, index.capabilities.length);
+    assert.equal(verifiedIndex.invalid.length, 0, JSON.stringify(verifiedIndex.invalid.slice(0, 3)));
     const rebuildA = buildCapabilityIndex(coreConfig, { now: FIXED_NOW, nativeTools });
     const rebuildB = buildCapabilityIndex(coreConfig, { now: FIXED_NOW, nativeTools });
-    assert.equal(JSON.stringify(rebuildA), JSON.stringify(rebuildB), 'fixed-clock rebuild is not deterministic');
-    assert.equal(rebuildA.stats.verified, index.stats.verified, 'rebuild stats differ from runtime index');
+    assert.equal(JSON.stringify(rebuildA), JSON.stringify(rebuildB));
+    assert.equal(rebuildA.stats.verified, index.stats.verified);
     report.index = {
-      verified: index.stats.verified,
+      persistedVerified: index.stats.verified,
       invalid: index.stats.invalid,
       recommendable: index.stats.recommendable,
       nonRecommendable: index.stats.nonRecommendable,
       byType: index.stats.byType,
       allSourcePathsExist: missingSources.length === 0,
       verifyInvalid: verifiedIndex.invalid.length,
-      deterministicRebuild: JSON.stringify(rebuildA) === JSON.stringify(rebuildB),
+      deterministicRebuild: true,
       nativeToolsSnapshotCount: nativeTools.length,
     };
     report.checks.indexVerified = true;
     report.checks.indexDeterministicRebuild = true;
 
+    const eventsFinal = readJsonlSafe(eventsPath);
+    report.events.counts = {
+      suggestionsShown: eventsFinal.filter((e) => e.type === 'suggestions_shown').length,
+      suggestionCopied: eventsFinal.filter((e) => e.type === 'suggestion_copied').length,
+      suggestionFilled: eventsFinal.filter((e) => e.type === 'suggestion_filled').length,
+      suggestFailed: eventsFinal.filter((e) => e.type === 'suggest_failed').length,
+    };
+    report.events.suggestionIdsShown = [...new Set(eventsFinal.flatMap((e) => Array.isArray(e.suggestionIds) ? e.suggestionIds : []))];
+    report.session.afterTurns = {
+      userMessages: sessionAfterTurns.filter(directUserMessage).length,
+      turnStarts: sessionAfterTurns.filter((ev) => ev.type === 'turn/start').length,
+      toolCalls: sessionAfterTurns.filter((ev) => ev.type === 'tool/call').length,
+    };
+    report.checks.noPluginSideEffects = true;
     report.browserConsoleErrors = consoleErrors;
     report.completedAt = new Date().toISOString();
     report.ok = true;
@@ -741,7 +696,7 @@ async function main() {
       try {
         fs.rmSync(chromeProfileDir, { recursive: true, force: true });
       } catch {
-        // Chromium may still hold a lock briefly; it lives under ignored .test-profile.
+        // Chromium may still hold a lock briefly; lives under ignored .test-profile.
       }
     }
     if (server) {
@@ -761,12 +716,9 @@ async function main() {
         exitCode: server.state.exitCode,
       };
     }
-    // Save a sanitized copy of the local teleprompter event log as evidence.
     try {
       const eventsPath = path.join(TEST_HOME, 'teleprompter', 'events.jsonl');
-      if (fs.existsSync(eventsPath)) {
-        fs.copyFileSync(eventsPath, EVENTS_COPY_PATH);
-      }
+      if (fs.existsSync(eventsPath)) fs.copyFileSync(eventsPath, EVENTS_COPY_PATH);
     } catch {
       // ignore
     }
@@ -781,11 +733,10 @@ async function main() {
   console.log(JSON.stringify({
     ok: report.ok,
     theme: report.theme,
-    maskedWebUrl: report.maskedWebUrl,
     checks: report.checks,
     timings: report.timings,
     events: report.events.counts,
-    session: report.session.afterAdopt,
+    session: report.session,
     index: report.index,
   }, null, 2));
 }

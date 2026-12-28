@@ -27,7 +27,7 @@ function displayPath(filePath) {
 
 const USAGE = `用法: node scripts/eval-feedback.mjs [选项]
 
-聚合本地提词器事件日志（JSONL），输出采纳率、编辑距离、延迟/token、副作用事件等摘要。
+聚合本地提词器事件日志（JSONL），输出能力建议的展示/复制/填入率、触发分布与能力类型等摘要（兼容旧版事件字段）。
 
 选项:
   --events <file>     事件 JSONL 文件（默认: $TELEPROMPTER_DATA_DIR/events.jsonl，否则 ./data/events.jsonl）

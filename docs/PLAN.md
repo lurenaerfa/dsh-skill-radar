@@ -1,98 +1,90 @@
-# Phase 1 implementation plan — teleprompter + unified local capability index
+# Phase 1 implementation plan — contextual teleprompter suggestions
 
 This repository is the isolated workspace for the DSH "teleprompter" phase 1 plugin/bundle.
 All work is tracked with git. Subagents implement and test slices; the lead reviews and accepts them.
 
 ## Scope (committed product boundaries)
 
-- Local-first, personal machine only. No account, cloud sync, or telemetry.
-- Deliver as a DSH plugin/bundle (`@local/dsh-teleprompter`) so it can be packaged later.
-- The teleprompter only references capabilities that are locally installed **and registered**.
-  Verified capability cards are the only capability content sent to the model.
-- When the teleprompter is enabled, sending a user request does not run the task or call
-  business tools. It only generates an editable draft in the right sidebar.
-- Actions: Copy, Adopt & Execute, Regenerate. Adopt & Execute sends exactly once and
-  bypasses the rewriter for that send.
+- Local-first, personal machine only. No account, cloud sync, telemetry or model call for suggestions.
+- Deliver as a DSH plugin/bundle (`@local/dsh-teleprompter`) installable from GitHub repo root.
+- The teleprompter **does not rewrite or modify session content**, does not take over the
+  composer and does not send messages. It observes the current conversation and composer
+  draft locally and suggests which installed capability to invoke next in the right sidebar.
+- Suggestions explain the exact invocation text, what the capability does, why it fits now,
+  and its real source path. Copy and Fill composer only write to the clipboard / composer draft.
+- Capabilities cover installed user-invocable skills (`/in-your-own-words`, `/tdd`, ...),
+  registered slash commands (`/compact`, `/context`, ...), native tools, preset agents and
+  prompt templates; only verified, available capabilities are suggested.
 - Phase 2 "Skill Radar" is reserved as data structures only; no web discovery, daily
   recommendations, or installer in this phase.
 
 ## External acceptance evidence
 
-1. Automated tests / event logs prove: zero main-agent and zero tool calls before confirm;
-   exactly one send after Adopt & Execute, with no second rewrite.
-2. Index validation passes on all installed capabilities: entries parse, sources exist,
-   invocation/entry points verify, content hashes match, repeated builds are deterministic
-   for stable fields.
-3. On a held-out real-request benchmark: capability recall target met; zero references to
-   nonexistent/uninstalled capabilities; 100% draft structural validation.
-4. Isolated original-vs-enhanced instruction comparison is reproducible and shows an
-   explainable effect (or an honest negative result).
-5. Automated tests, evaluation reports, and actual run logs are committed.
+1. Automated tests and real browser E2E prove: the native composer is untouched; typing
+   "我想写个提醒每天饮食、减肥的程序" opens the sidebar and suggests
+   `/in-your-own-words 我想写个提醒每天饮食、减肥的程序` with its purpose and why-now;
+   Copy and Fill composer produce no session message; sending via the native composer sends
+   exactly one user message; after four turns the sidebar suggests `/compact` (or `/compose`
+   when installed) with a long-context explanation.
+2. No capability is suggested unless its source exists and its hash/entry verifies; the
+   file-backed index verifies with 0 invalid entries and deterministic fixed-clock rebuilds.
+3. Synthetic conversation-scenario benchmark (`npm run eval:suggest`) covers new-request
+   clarification, long-context compaction preference (`/compose` over `/compact`), coding,
+   planning, long assistant replies, web search, plugin discovery, presets and suppression
+   of already-used or empty-session suggestions.
+4. Local event log records only suggestion ids/kinds/triggers/actions and context sizes,
+   never message bodies or suggestion text; disabled logging writes nothing.
+5. Installation from GitHub (`github:lurenaerfa/dsh-skill-radar`) is documented in README
+   and verified through the DSH Web Add plugin flow and CLI.
 
 ## Test seams (TDD works only at these public boundaries)
 
 ### Core library seams (`lib/core/`)
 
-- `buildCapabilityIndex(config, { now })`
-  - Returns verified + invalid diagnostics, stable ids/hashes/sort order.
-  - Catches: parse failures, missing sources, invalid entrypoints, hash drift, duplicates.
-- `verifyCapabilityIndex(index, config)`
-  - Re-verifies every entry against current local files/runtime.
-  - Catches: modified file hash, deleted source, invalidated entry.
-- `retrieveCapabilities(index, requestText, options)`
-  - Input: verified index + request text. Output: ranked candidates + score explanation.
-  - Baseline is deterministic lexical/BM25-style retrieval first; semantic retrieval is
-    only added if measured recall justifies it.
-- `buildDraftMessages(requestText, candidates, options)`
-  - Builds the model prompt. Contains verified cards only, treats card text as untrusted data.
-  - Catches: raw skill document leakage, invalid card inclusion.
-- `validateDraftPayload(payload, index, options)`
-  - Validates model output schema and capability ids.
-  - Catches: unknown/unverified id, more than N capabilities, missing required sections.
-- `generateDraft({ requestText, index, llm, options })`
-  - Orchestrates retrieval -> model -> validation -> deterministic fallback.
-  - Catches: model failure fallback, latency/token accounting, no unknown ids.
-- `createEventLog({ dataDir, enabled, storeText })`
-  - Local JSONL event log; disabled switch writes nothing; rebuildable aggregation.
-- `summarizeEvents(events)`
-  - Adoption rate, edit volume, abandonment rate, generation latency/tokens, side-effect probes.
+- `buildCapabilityIndex(config, { now })` — verified + invalid diagnostics, stable ids/hashes.
+- `mergeRuntimeCapabilities(index, { commands, userSkills, now, config })` — merges live
+  slash commands and user-invocable skills into the verified file-backed index.
+- `extractConversationContext(events, { draftText, presetId })` — privacy-safe context
+  summary of direct user/assistant messages, draft, slash usage and turn/message counts.
+- `recommendCapabilities(indexOrCapabilities, context, options)` — deterministic local
+  recommendation engine with stage rules, lexical matching and dedupe/caps.
+- `createEventLog({ dataDir, enabled, storeText })` / `summarizeEvents(events)` — local JSONL
+  events, disabled switch and suggestion action aggregates.
 
-### Host/HTTP seams (`index.js` + `lib/host/`)
+### Host/RPC seams (`index.js` + `lib/host/runtime.mjs`)
 
-- `createTeleprompterRuntime({ config, indexProvider, llm, tools, now, logger })`
-  - Pure-ish runtime for generate/regenerate/event/status operations.
-- `createTeleprompterHttpHandler(runtime, config)`
-  - Authenticated `webServer` routes under `/api/teleprompter`.
-  - Catches: malformed JSON, unknown action, disabled logging, no agent/tool side effects.
-- Host observer (`session/event` listener)
-  - Records `user/message`, `turn/start`, `assistant/message`, `tool/result` counts for
-    teleprompter-active sessions to prove zero-before-confirm and one-after-adopt.
+- `createTeleprompterRuntime({ config, ...providers })` —
+  `suggest`, `recordEvent`, `status`, TTL index cache, atomic index/native-tools snapshots.
+- `createTeleprompterRpcHandler(runtime)` — owner-only `suggest`/`event`/`status` endpoints
+  under `/teleprompter`, error sanitization.
+- Host providers: session context via `sessionQuery`, commands via `commands.list(agent)`,
+  user-invocable skills via `sessionSkillCatalog.list`, native tools via `tools.getAll(scope)`.
 
 ### Client seams (`client.js`)
 
-- `createSessionInterceptor({ getInput, isEnabled, isBypassing, onIntercept, log })`
-  - Wraps the public `SessionInput.submit` method for one session.
-  - Catches: intercepted send does not call original submit; bypass sends once; cleanup restores.
-- `createTeleprompterPanelController({ generate, log, session })`
-  - Holds editable draft state, copy/edit/adopt/regenerate lifecycle, idempotent adopt.
-  - Catches: double-click adopt only sends once; edit distance computed on adopt.
-- Real browser E2E against an isolated DSH web profile using Chrome automation:
-  - toggle button appears below composer; ON intercepts Enter/Send with zero session events;
-  - sidebar panel opens with editable draft; Copy / Regenerate work;
-  - Adopt & Execute appends exactly one `user/message` and no second rewrite.
+- `createSuggestionController({ sessionId, api, getInput, openPanel, writeClipboard, log })` —
+  polling, draft subscription, signature dedupe, auto-open, copy/fill only, no send.
+- `createSessionManager(ctx)` — per-session controllers wired to `/teleprompter` RPC,
+  `conversation.input.for` draft access, `sidebarRight.openTab`.
+- Slots: `conversation.composer.dock` / `conversation.input.left` suggestion button and
+  `sidebar.right.pane.tab` suggestion panel. No `conversation.composer` takeover.
+
+### Browser E2E (`scripts/e2e-web.mjs`)
+
+- Isolated DSH Web profile with real local skill-repo/shared-tools/presets and
+  `skill-filesystem` custom dirs; lightweight Chinese request typed into native composer;
+  sidebar auto-opens with `/in-your-own-words` suggestion; copy/fill; native send; 4 turns
+  then `/compact`; light/dark contrast; persisted index verification.
 
 ## Planned vertical slices
 
-1. **S0 scaffold + experiments**: verify DSH plugin host/client loading, HTTP bridge,
-   input submit interception, right-sidebar tab, LLM stream call, model selection.
-2. **S1 capability index**: parser/discovery/validation/hash/determinism + CLI + tests.
-3. **S2 retrieval + draft generation**: baseline retrieval, prompt builder, validator,
-   deterministic fallback, model orchestration, tests + baseline metrics.
-4. **S3 host runtime + HTTP + event/observer**: generate/event routes, local logs,
-   zero-side-effect observability, tests.
-5. **S4 client UI**: composer toggle, send interceptor, right sidebar panel, actions,
-   tests + real E2E.
-6. **S5 evaluation**: benchmark ingestion, recall/unknown-ref/draft-validity, A/B harness,
-   adoption/edit/abandon report, real run evidence.
-7. **S6 packaging/install/docs**: bundle metadata/icon/docs, isolated profile install,
-   final verification and delivery report.
+1. **S0 research**: verify DSH command/skill/runtime APIs, native composer DOM, GitHub install.
+2. **S1 capability index**: user-invocable skill policy, runtime command/user-skill merge,
+   tests + offline verify.
+3. **S2 suggestion engine**: context extraction, recommendation rules, lexical matching,
+   tests + synthetic scenario benchmark.
+4. **S3 host runtime + RPC**: suggest endpoint, providers, cache/persistence, event logging,
+   tests.
+5. **S4 client UI**: dock button, sidebar suggestion cards, copy/fill, auto-open, no composer
+   takeover, tests + real E2E light/dark.
+6. **S5 docs/packaging**: README, DETAIL, report, evidence, GitHub install verification.

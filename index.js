@@ -1,6 +1,7 @@
-// DSH teleprompter host plugin entry: wires the runtime into the host's
-// session/event observer, optional services, RPC channel and cleanup lifecycle.
-// It never submits prompts, runs agents, or executes tools.
+// DSH teleprompter host plugin entry: wires the local capability index,
+// session context reader, user-invocable skill/command catalogs and the
+// authenticated RPC channel. It only reads local data and suggests
+// capabilities; it never submits prompts, runs agents, or executes tools.
 
 import {
   resolveHostConfig,
@@ -15,6 +16,32 @@ function runEffect(scope, fn, label) {
   return fn();
 }
 
+function resolve(scope, name) {
+  try {
+    return scope[name] ?? (typeof scope.get === 'function' ? scope.get(name) : undefined);
+  } catch {
+    return undefined;
+  }
+}
+
+function wait(ms) {
+  return new Promise((resolvePromise) => setTimeout(resolvePromise, ms));
+}
+
+async function withTimeout(promise, ms) {
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('operation timed out')), ms);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export function apply(ctx, config = {}) {
   const rawConfig = config && typeof config === 'object' && !Array.isArray(config) ? config : {};
   const resolvedConfig = resolveHostConfig(rawConfig);
@@ -25,123 +52,16 @@ export function apply(ctx, config = {}) {
     logger = ctx.logger;
   }
 
-  const runtime = createTeleprompterRuntime({
-    config: resolvedConfig,
-    logger,
-  });
-
-  // Session event observer (root context). It records only interesting events
-  // for sessions that asked the teleprompter for a draft.
-  if (typeof ctx.on === 'function') {
-    runEffect(
-      ctx,
-      () =>
-        ctx.on('session/event', (session, event) => {
-          const sessionId = typeof session === 'string'
-            ? session
-            : session?.id ?? session?.sessionId;
-          if (typeof sessionId !== 'string' || sessionId.length === 0) return;
-          try {
-            runtime.observeSessionEvent(sessionId, event);
-          } catch {
-            // Observability must never break the host's session event flow.
-          }
-        }),
-      'teleprompter: session observer',
-    );
-  }
+  const runtime = createTeleprompterRuntime({ config: resolvedConfig, logger });
 
   if (typeof ctx.inject === 'function') {
-    // Optional LLM + default model route. Injected lazily so the plugin still
-    // activates in profiles without llm/agentDefaultModel.
-    ctx.inject(['llm', 'agentDefaultModel'], (scope) => {
-      runEffect(
-        scope,
-        () => {
-          runtime.setLlmProvider(() => {
-            try {
-              return (typeof scope.get === 'function' ? scope.get('llm') : undefined) ?? scope.llm;
-            } catch {
-              return undefined;
-            }
-          });
-          runtime.setRouteProvider(() => {
-            try {
-              const modelService = scope.agentDefaultModel
-                ?? (typeof scope.get === 'function' ? scope.get('agentDefaultModel') : undefined);
-              const selection = modelService?.currentSelection?.();
-              return selection ?? undefined;
-            } catch {
-              return undefined;
-            }
-          });
-          return () => {
-            runtime.setLlmProvider(() => undefined);
-            runtime.setRouteProvider(() => undefined);
-          };
-        },
-        'teleprompter: llm services',
-      );
-    });
-
-    // Native tool definitions (metadata only; the runtime strips execute etc.).
-    ctx.inject(['tools'], (scope) => {
-      runEffect(
-        scope,
-        () => {
-          runtime.setNativeToolsProvider(() => {
-            try {
-              const toolsService = scope.tools
-                ?? (typeof scope.get === 'function' ? scope.get('tools') : undefined);
-              if (!toolsService || typeof toolsService.getAll !== 'function') return [];
-              const all = toolsService.getAll();
-              return all ?? [];
-            } catch {
-              return [];
-            }
-          });
-          return () => {
-            runtime.setNativeToolsProvider(() => []);
-          };
-        },
-        'teleprompter: native tools',
-      );
-    });
-
-    // Session sequence lookup for observer-side context (best effort).
-    ctx.inject(['sessions'], (scope) => {
-      runEffect(
-        scope,
-        () => {
-          runtime.setSessionSeqProvider((sessionId) => {
-            try {
-              const sessionsService = scope.sessions
-                ?? (typeof scope.get === 'function' ? scope.get('sessions') : undefined);
-              if (!sessionsService || typeof sessionsService.get !== 'function') return undefined;
-              const session = sessionsService.get(sessionId);
-              return typeof session?.seq === 'number' ? session.seq : undefined;
-            } catch {
-              return undefined;
-            }
-          });
-          return () => {
-            runtime.setSessionSeqProvider(() => undefined);
-          };
-        },
-        'teleprompter: sessions',
-      );
-    });
-
-    // Session-scoped native tools: prefer the live Agent's selected tool root,
-    // then the session/default Agent preset, then the unscoped view. The
-    // unscoped view alone misses preset-mounted tools (read/write/pwsh/...).
-    ctx.inject(['tools', 'agents', 'agentPresets', 'sessions'], (scope) => {
+    // Native tools visible to the current Agent/preset.
+    ctx.inject(['tools', 'agents', 'agentPresets'], (scope) => {
       runEffect(
         scope,
         () => {
           runtime.setNativeToolsProvider(async (sessionId) => {
-            const toolService = scope.tools
-              ?? (typeof scope.get === 'function' ? scope.get('tools') : undefined);
+            const toolService = resolve(scope, 'tools');
             if (!toolService || typeof toolService.getAll !== 'function') return [];
             let fallback = [];
             try {
@@ -150,11 +70,8 @@ export function apply(ctx, config = {}) {
               fallback = [];
             }
             try {
-              const agents = scope.agents
-                ?? (typeof scope.get === 'function' ? scope.get('agents') : undefined);
-              const live = sessionId && typeof agents?.get === 'function'
-                ? agents.get(sessionId)
-                : undefined;
+              const agents = resolve(scope, 'agents');
+              const live = sessionId && typeof agents?.get === 'function' ? agents.get(sessionId) : undefined;
               if (live !== undefined) {
                 const visible = toolService.getAll(live);
                 if (Array.isArray(visible) && visible.length > 0) return visible;
@@ -163,13 +80,11 @@ export function apply(ctx, config = {}) {
               // Fall through to the preset scope.
             }
             try {
-              const presets = scope.agentPresets
-                ?? (typeof scope.get === 'function' ? scope.get('agentPresets') : undefined);
+              const presets = resolve(scope, 'agentPresets');
               if (presets && typeof presets.acquireScope === 'function') {
                 let presetId;
                 try {
-                  const sessions = scope.sessions
-                    ?? (typeof scope.get === 'function' ? scope.get('sessions') : undefined);
+                  const sessions = resolve(scope, 'sessions');
                   const session = sessionId && typeof sessions?.get === 'function'
                     ? sessions.get(sessionId)
                     : undefined;
@@ -193,7 +108,7 @@ export function apply(ctx, config = {}) {
                     try {
                       await lease[Symbol.asyncDispose]();
                     } catch {
-                      // Disposing a read lease is best-effort.
+                      // Best-effort lease cleanup.
                     }
                   }
                 }
@@ -203,11 +118,86 @@ export function apply(ctx, config = {}) {
             }
             return fallback;
           });
-          return () => {
-            runtime.setNativeToolsProvider(() => []);
-          };
+          return () => runtime.setNativeToolsProvider(() => []);
         },
-        'teleprompter: scoped native tools',
+        'teleprompter: native tools',
+      );
+    });
+
+    // Slash commands currently registered for the live Agent (e.g. /compact).
+    ctx.inject(['commands', 'agents'], (scope) => {
+      runEffect(
+        scope,
+        () => {
+          runtime.setCommandsProvider(async (sessionId) => {
+            const commands = resolve(scope, 'commands');
+            if (!commands || typeof commands.list !== 'function') return [];
+            const agents = resolve(scope, 'agents');
+            const agent = sessionId && typeof agents?.get === 'function' ? agents.get(sessionId) : undefined;
+            if (agent === undefined) return [];
+            try {
+              const listed = await withTimeout(Promise.resolve(commands.list(agent)), 5000);
+              return Array.isArray(listed) ? listed : [];
+            } catch {
+              return [];
+            }
+          });
+          return () => runtime.setCommandsProvider(async () => []);
+        },
+        'teleprompter: commands',
+      );
+    });
+
+    // User-invocable skills visible to this session (authoritative catalog).
+    ctx.inject(['sessionSkillCatalog'], (scope) => {
+      runEffect(
+        scope,
+        () => {
+          runtime.setUserSkillsProvider(async (sessionId) => {
+            const catalog = resolve(scope, 'sessionSkillCatalog');
+            if (!catalog || typeof catalog.list !== 'function') return [];
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 5000);
+            try {
+              const listed = await catalog.list({ sessionId }, controller.signal);
+              if (Array.isArray(listed?.skills)) return listed.skills;
+              return Array.isArray(listed) ? listed : [];
+            } catch {
+              return [];
+            } finally {
+              clearTimeout(timer);
+            }
+          });
+          return () => runtime.setUserSkillsProvider(async () => []);
+        },
+        'teleprompter: user skills',
+      );
+    });
+
+    // Session history/context reader, cold-readable through sessionQuery.
+    ctx.inject(['sessionQuery', 'sessions'], (scope) => {
+      runEffect(
+        scope,
+        () => {
+          runtime.setSessionContextProvider(async (sessionId) => {
+            const query = resolve(scope, 'sessionQuery');
+            if (query && typeof query.readSession === 'function') {
+              const snapshot = await withTimeout(Promise.resolve(query.readSession(sessionId)), 5000);
+              return {
+                events: Array.isArray(snapshot?.events) ? snapshot.events : [],
+                header: snapshot?.header && typeof snapshot.header === 'object' ? snapshot.header : null,
+              };
+            }
+            const sessions = resolve(scope, 'sessions');
+            const live = sessions && typeof sessions.get === 'function' ? sessions.get(sessionId) : undefined;
+            if (live && typeof live.snapshotEvents === 'function') {
+              return { events: live.snapshotEvents(), header: live.header ?? null };
+            }
+            return { events: [], header: live?.header ?? null };
+          });
+          return () => runtime.setSessionContextProvider(async () => ({ events: [], header: null }));
+        },
+        'teleprompter: session context',
       );
     });
 

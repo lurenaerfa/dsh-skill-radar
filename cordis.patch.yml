@@ -1,5 +1,6 @@
 # Teleprompter bundle patch: inserts one Host row whose client half renders the
-# composer toggle, temporary composer takeover, and right-sidebar draft panel.
+# sidebar capability suggestions and the composer dock button. It never takes
+# over the composer or sends prompts.
 - insert:
     - id: teleprompter
       name: '@local/dsh-teleprompter'
@@ -9,10 +10,8 @@
         collectEvents: true
         storeText: false
         persistIndex: true
-        observeSessionEvents: true
-        deterministicOnly: false
-        maxCandidates: 12
-        maxCapabilities: 3
-        temperature: 0
-        maxTokens: 2048
-        timeoutMs: 60000
+        maxSuggestions: 4
+        longContextMinTurns: 4
+        longContextMinMessages: 6
+        longContextMinChars: 6000
+        indexCacheTtlMs: 15000

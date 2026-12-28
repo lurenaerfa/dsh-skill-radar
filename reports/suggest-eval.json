@@ -1,0 +1,207 @@
+{
+  "ok": true,
+  "benchmark": "benchmarks/suggestion-scenarios.jsonl",
+  "source": "synthetic",
+  "note": "Synthetic conversation/draft scenarios; no real session data or user requests were read. Scenario inventory includes both /compose and /compact to test preference; the runtime recommends whichever commands are actually installed.",
+  "options": {
+    "maxSuggestions": 4,
+    "longContextMinTurns": 4,
+    "longContextMinMessages": 6,
+    "longContextMinChars": 6000
+  },
+  "n": 11,
+  "passed": 11,
+  "passRate": 1,
+  "topAccuracy": 1,
+  "emptyAccuracy": 1,
+  "details": [
+    {
+      "id": "suggest-01",
+      "description": "new draft request suggests /in-your-own-words with the request text",
+      "passed": true,
+      "expectedTop": "skill:repo:in-your-own-words",
+      "actualTop": "skill:repo:in-your-own-words",
+      "suggestionIds": [
+        "skill:repo:in-your-own-words",
+        "skill:repo:tdd",
+        "tool:native:pwsh"
+      ],
+      "topOk": true,
+      "containsOk": true,
+      "emptyOk": null,
+      "suggestionOk": true,
+      "triggerOk": null,
+      "longContext": false
+    },
+    {
+      "id": "suggest-02",
+      "description": "sent first request still suggests /in-your-own-words with that text",
+      "passed": true,
+      "expectedTop": "skill:repo:in-your-own-words",
+      "actualTop": "skill:repo:in-your-own-words",
+      "suggestionIds": [
+        "skill:repo:in-your-own-words",
+        "skill:repo:tdd",
+        "tool:native:pwsh"
+      ],
+      "topOk": true,
+      "containsOk": true,
+      "emptyOk": null,
+      "suggestionOk": true,
+      "triggerOk": null,
+      "longContext": false
+    },
+    {
+      "id": "suggest-03",
+      "description": "long multi-turn session suggests /compose when installed",
+      "passed": true,
+      "expectedTop": "command:compose",
+      "actualTop": "command:compose",
+      "suggestionIds": [
+        "command:compose",
+        "command:compact",
+        "command:context",
+        "skill:repo:handoff"
+      ],
+      "topOk": true,
+      "containsOk": true,
+      "emptyOk": null,
+      "suggestionOk": null,
+      "triggerOk": true,
+      "longContext": true
+    },
+    {
+      "id": "suggest-04",
+      "description": "coding request mentions tdd and suggests /tdd + pwsh",
+      "passed": true,
+      "expectedTop": "skill:repo:in-your-own-words",
+      "actualTop": "skill:repo:in-your-own-words",
+      "suggestionIds": [
+        "skill:repo:in-your-own-words",
+        "skill:repo:tdd",
+        "tool:native:pwsh"
+      ],
+      "topOk": true,
+      "containsOk": true,
+      "emptyOk": null,
+      "suggestionOk": null,
+      "triggerOk": null,
+      "longContext": false
+    },
+    {
+      "id": "suggest-05",
+      "description": "long assistant reply suggests /bro",
+      "passed": true,
+      "expectedTop": null,
+      "actualTop": "skill:repo:bro",
+      "suggestionIds": [
+        "skill:repo:bro"
+      ],
+      "topOk": null,
+      "containsOk": true,
+      "emptyOk": null,
+      "suggestionOk": null,
+      "triggerOk": null,
+      "longContext": false
+    },
+    {
+      "id": "suggest-06",
+      "description": "planning request suggests grilling",
+      "passed": true,
+      "expectedTop": null,
+      "actualTop": "skill:repo:in-your-own-words",
+      "suggestionIds": [
+        "skill:repo:in-your-own-words",
+        "skill:repo:grill-me"
+      ],
+      "topOk": null,
+      "containsOk": true,
+      "emptyOk": null,
+      "suggestionOk": null,
+      "triggerOk": null,
+      "longContext": false
+    },
+    {
+      "id": "suggest-07",
+      "description": "already used /in-your-own-words is not suggested again",
+      "passed": true,
+      "expectedTop": null,
+      "actualTop": null,
+      "suggestionIds": [],
+      "topOk": null,
+      "containsOk": true,
+      "emptyOk": true,
+      "suggestionOk": null,
+      "triggerOk": null,
+      "longContext": false
+    },
+    {
+      "id": "suggest-08",
+      "description": "web search request suggests /free-search",
+      "passed": true,
+      "expectedTop": "command:free-search",
+      "actualTop": "command:free-search",
+      "suggestionIds": [
+        "command:free-search",
+        "skill:repo:in-your-own-words",
+        "tool:native:web_search"
+      ],
+      "topOk": true,
+      "containsOk": true,
+      "emptyOk": null,
+      "suggestionOk": null,
+      "triggerOk": null,
+      "longContext": false
+    },
+    {
+      "id": "suggest-09",
+      "description": "plugin discovery request suggests /find-plugin",
+      "passed": true,
+      "expectedTop": "command:find-plugin",
+      "actualTop": "command:find-plugin",
+      "suggestionIds": [
+        "command:find-plugin",
+        "skill:repo:in-your-own-words"
+      ],
+      "topOk": true,
+      "containsOk": true,
+      "emptyOk": null,
+      "suggestionOk": null,
+      "triggerOk": null,
+      "longContext": false
+    },
+    {
+      "id": "suggest-10",
+      "description": "blank session with redteam request suggests redteam preset",
+      "passed": true,
+      "expectedTop": null,
+      "actualTop": "skill:repo:in-your-own-words",
+      "suggestionIds": [
+        "skill:repo:in-your-own-words",
+        "skill:repo:tdd",
+        "tool:native:pwsh",
+        "preset:redteam"
+      ],
+      "topOk": null,
+      "containsOk": true,
+      "emptyOk": null,
+      "suggestionOk": null,
+      "triggerOk": null,
+      "longContext": false
+    },
+    {
+      "id": "suggest-11",
+      "description": "empty session yields no suggestions",
+      "passed": true,
+      "expectedTop": null,
+      "actualTop": null,
+      "suggestionIds": [],
+      "topOk": null,
+      "containsOk": true,
+      "emptyOk": true,
+      "suggestionOk": null,
+      "triggerOk": null,
+      "longContext": false
+    }
+  ]
+}

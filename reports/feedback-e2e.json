@@ -5,55 +5,67 @@
     "session": null
   },
   "invalidLines": 0,
-  "sourceEventCount": 15,
-  "filteredEventCount": 15,
+  "sourceEventCount": 7,
+  "filteredEventCount": 7,
   "summary": {
-    "total": 15,
+    "total": 7,
     "byType": {
-      "draft_adopted": 1,
-      "draft_copied": 1,
-      "draft_generated": 2,
-      "draft_requested": 2,
-      "session_event": 7,
-      "teleprompter_toggled": 2
+      "suggestion_copied": 1,
+      "suggestion_filled": 2,
+      "suggestions_shown": 4
     },
-    "generated": 2,
+    "generated": 0,
     "failed": 0,
-    "adopted": 1,
-    "adoptedUniqueDraftIds": 1,
-    "copied": 1,
-    "adoptedAfterCopied": 1,
+    "adopted": 0,
+    "adoptedUniqueDraftIds": 0,
+    "copied": 0,
+    "adoptedAfterCopied": 0,
     "abandonedExplicit": 0,
-    "adoptionRate": 0.5,
-    "unadoptedRate": 0.5,
-    "avgEditDistance": 30,
-    "totalEditDistance": 30,
-    "avgGeneratedLength": 554,
-    "avgAdoptedLength": 584,
-    "avgLatencyMs": 4,
-    "p95LatencyMs": 5,
+    "adoptionRate": 0,
+    "unadoptedRate": 0,
+    "avgEditDistance": null,
+    "totalEditDistance": 0,
+    "avgGeneratedLength": null,
+    "avgAdoptedLength": null,
+    "avgLatencyMs": null,
+    "p95LatencyMs": null,
     "totalTokens": 0,
     "avgTokens": null,
     "unknownCapabilityReferences": 0,
     "generationModes": {
       "llm": 0,
       "llm-repaired": 0,
-      "fallback": 2
+      "fallback": 0
     },
-    "sideEffectCounts": {
-      "assistant/attempt": 1,
-      "step/start": 1,
-      "turn/start": 1,
-      "user/message": 4
+    "sideEffectCounts": {},
+    "suggestions": {
+      "shownEvents": 4,
+      "uniqueShown": 9,
+      "copyEvents": 1,
+      "fillEvents": 2,
+      "uniqueCopied": 1,
+      "uniqueFilled": 2,
+      "copyRate": 0.1111,
+      "fillRate": 0.2222,
+      "longContextShown": 1,
+      "byTrigger": {
+        "long-context": 1,
+        "new-request": 3
+      },
+      "byKind": {
+        "command": 3,
+        "skill": 10,
+        "tool": 2
+      }
     },
     "bySession": {
-      "session-bf22f69e-0b4a-4c61-a477-84cd5b3b45e3": {
-        "generated": 2,
-        "adopted": 1,
-        "copied": 1,
+      "session-3d80b72a-4577-4cc7-b6f7-2e272431c67b": {
+        "generated": 0,
+        "adopted": 0,
+        "copied": 0,
         "abandoned": 0,
         "failed": 0,
-        "total": 15
+        "total": 7
       }
     },
     "errors": {}

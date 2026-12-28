@@ -1,9 +1,9 @@
 # Isolated E2E overlay:
 # - plain JSONL session logs for evidence
 # - no external session-log upload
-# - local Magpie model route (no request is made while deterministicOnly=true)
+# - local model route selected so the native composer is ready; suggestions are
+#   local and deterministic and never call the model
 # - onboarding marked done so the composer is usable in an isolated test home
-# - deterministic teleprompter drafting (no model call)
 - id: session-persistence-jsonl
   config:
     root: !!js dshHomePath('sessions')
@@ -25,8 +25,8 @@
     providers:
       magpie-e2e:
         displayName: Magpie E2E
-        # Intentionally unset in deterministic E2E so the main agent never
-        # reaches an external model after the adopted prompt is sent.
+        # Intentionally unset in deterministic E2E so a sent message never
+        # reaches an external model.
         apiKeyEnv: TP_E2E_UNUSED_KEY
         api: openai-completions
         baseURL: http://127.0.0.1:3425/v1
@@ -46,10 +46,8 @@
     collectEvents: true
     storeText: false
     persistIndex: true
-    observeSessionEvents: true
-    deterministicOnly: true
-    maxCandidates: 12
-    maxCapabilities: 3
-    temperature: 0
-    maxTokens: 2048
-    timeoutMs: 60000
+    maxSuggestions: 4
+    longContextMinTurns: 4
+    longContextMinMessages: 6
+    longContextMinChars: 6000
+    indexCacheTtlMs: 15000

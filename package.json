@@ -2,7 +2,7 @@
   "name": "@local/dsh-teleprompter",
   "version": "0.1.0",
   "type": "module",
-  "description": "Local-first DSH teleprompter: turn a request into an editable, capability-aware instruction draft before execution.",
+  "description": "Local-first DSH teleprompter: contextual sidebar suggestions for installed skills, slash commands, tools, presets and prompt templates. Never edits the session or sends messages.",
   "license": "MIT",
   "main": "./index.js",
   "exports": {
@@ -44,15 +44,12 @@
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "test:core": "node --test test/capability-index.test.mjs test/retrieval.test.mjs test/draft.test.mjs test/events.test.mjs test/benchmark.test.mjs test/runtime.test.mjs test/host-plugin.test.mjs test/client-helpers.test.mjs test/client-registration.test.mjs",
+    "test:core": "node --test test/capability-index.test.mjs test/retrieval.test.mjs test/suggest.test.mjs test/events.test.mjs test/runtime.test.mjs test/host-plugin.test.mjs test/client-helpers.test.mjs test/client-registration.test.mjs",
     "build:index": "node scripts/build-index.mjs",
     "verify:index": "node scripts/verify-index.mjs",
-    "eval:retrieval": "node scripts/eval-retrieval.mjs",
-    "eval:llm": "node scripts/eval-llm.mjs",
-    "eval:ab": "node scripts/eval-ab.mjs",
+    "eval:suggest": "node scripts/eval-suggest.mjs",
     "eval:feedback": "node scripts/eval-feedback.mjs",
-    "e2e": "node scripts/e2e-web.mjs",
-    "e2e:llm": "node scripts/e2e-llm.mjs"
+    "e2e": "node scripts/e2e-web.mjs"
   },
   "devDependencies": {
     "puppeteer-core": "^26.3.0"

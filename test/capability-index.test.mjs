@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   buildCapabilityIndex,
+  mergeRuntimeCapabilities,
   resolveReadableInstallDir,
   verifyCapabilityIndex,
 } from '../lib/core/capability-index.mjs';
@@ -340,19 +341,83 @@ test('system single-file assets map from asar paths and hash as files; SKILL.md 
   assert.ok(!JSON.stringify(diagnose).includes('extra file inside system skill directory'));
 });
 
-test('disable-model-invocation skills stay verified but are not recommendable', (t) => {
+test('disable-model-invocation skills are user-invocable slash commands and recommendable', (t) => {
   const root = materializeFixture(t);
   const index = buildCapabilityIndex(fixtureConfig(root), { now: FIXED_NOW });
   const non = cardById(index, 'skill:repo:repo-noninvoke');
   assert.ok(non);
   assert.equal(non.verified, true);
-  assert.equal(non.recommendable, false);
-  assert.deepEqual(non.metadata.recommendationReasons, ['non-model-invocable']);
+  assert.equal(non.recommendable, true);
+  assert.deepEqual(non.metadata.recommendationReasons, []);
+  assert.equal(non.invocation, '/repo-noninvoke');
+  assert.deepEqual(non.metadata.invocationPolicy, { modelInvocable: false, userInvocable: true });
+  assert.ok(non.permissions.includes('user-invocable'));
+  assert.ok(non.permissions.includes('non-model-invocable'));
+  assert.ok(non.permissions.includes('user-only-invocation'));
   assert.ok(non.permissions.includes('requires-user-manual-invocation'));
-  assert.match(non.invocation, /manual/i);
   assert.equal(non.purpose.length, 240);
   assert.ok(!non.purpose.includes('TAIL_DESCRIPTION_SHOULD_BE_TRUNCATED'));
   assert.ok(!non.purpose.includes('SECRET_BODY_MARKER_NONINVOKE'));
+});
+
+test('mergeRuntimeCapabilities adds slash commands and authoritative user-invocable skills', (t) => {
+  const root = materializeFixture(t);
+  const config = fixtureConfig(root);
+  const index = buildCapabilityIndex(config, { now: FIXED_NOW });
+  const merged = mergeRuntimeCapabilities(index, {
+    config,
+    now: FIXED_NOW,
+    commands: [
+      { name: 'compact', description: 'Condense the conversation on demand', input: { hint: 'optional' } },
+      { name: 'compose', description: 'Compress the context' },
+    ],
+    userSkills: [
+      {
+        name: 'repo-noninvoke',
+        description: 'Non model invocable repo skill.',
+        path: path.join(root, 'home', '.dsh', 'skill-repo', 'skills', 'repo-noninvoke', 'SKILL.md'),
+        modelInvocable: false,
+      },
+      {
+        name: 'catalog-only-skill',
+        description: 'Skill only visible through the session catalog.',
+        path: path.join(root, 'home', '.dsh', 'skill-repo', 'skills', 'repo-skill', 'SKILL.md'),
+        modelInvocable: false,
+      },
+    ],
+  });
+  assert.equal(merged.stats.byType.command, 2);
+  assert.equal(merged.stats.verified, index.stats.verified + 3);
+  const compact = cardById(merged, 'command:compact');
+  assert.ok(compact);
+  assert.equal(compact.verified, true);
+  assert.equal(compact.recommendable, true);
+  assert.equal(compact.invocation, '/compact');
+  assert.equal(compact.purpose, 'Condense the conversation on demand');
+  assert.equal(compact.metadata.inputHint, 'optional');
+  assert.ok(compact.sourcePath.length > 0);
+  assert.ok(compact.contentHash.startsWith('sha256:'));
+  const existing = cardById(merged, 'skill:repo:repo-noninvoke');
+  assert.equal(existing.invocation, '/repo-noninvoke');
+  assert.equal(existing.recommendable, true);
+  assert.equal(existing.metadata.flags.userInvocable, true);
+  assert.equal(existing.metadata.flags.modelInvocable, false);
+  const added = cardById(merged, 'skill:runtime:catalog-only-skill');
+  assert.ok(added);
+  assert.equal(added.verified, true);
+  assert.equal(added.recommendable, true);
+  assert.equal(added.invocation, '/catalog-only-skill');
+  assert.ok(fs.existsSync(added.sourcePath));
+  // The original file-backed index must not be mutated.
+  assert.equal(index.capabilities.some((card) => card.id === 'command:compact'), false);
+  // Runtime cards are deterministic for a fixed clock and inputs.
+  const again = mergeRuntimeCapabilities(index, {
+    config,
+    now: '2026-02-04T00:00:00.000Z',
+    commands: [{ name: 'compact', description: 'Condense the conversation on demand', input: { hint: 'optional' } }],
+    userSkills: [],
+  });
+  assert.equal(again.capabilities.some((card) => card.id === 'command:compact'), true);
 });
 
 test('fixed-now builds are deterministic and sorted stably', (t) => {
@@ -1256,15 +1321,13 @@ test('smoke: real local DSH installation builds and verifies all five capability
   const bro = cardById(index, 'skill:repo:bro');
   assert.ok(bro);
   assert.equal(bro.verified, true);
-  assert.equal(bro.recommendable, false);
-  assert.ok(bro.metadata.recommendationReasons.includes('non-model-invocable'));
+  assert.equal(bro.recommendable, true);
+  assert.equal(bro.invocation, '/bro');
+  assert.deepEqual(bro.metadata.invocationPolicy, { modelInvocable: false, userInvocable: true });
   assert.ok(bro.permissions.includes('requires-user-manual-invocation'));
   const repoSkills = index.capabilities.filter((c) => c.type === 'skill' && c.metadata.origin === 'repo');
   assert.ok(repoSkills.length >= 22);
-  assert.ok(
-    repoSkills.filter((c) => !c.recommendable).length >= 16,
-    'expected at least 16 non-model-invocable repo skills to be non-recommendable',
-  );
+  assert.ok(repoSkills.every((c) => c.recommendable === true && c.invocation === `/${c.name}`));
 
   // Untrusted prompt-inject.md at the DSH home root must never be indexed or read.
   const promptInjectPath = path.join(realHome, 'prompt-inject.md');
