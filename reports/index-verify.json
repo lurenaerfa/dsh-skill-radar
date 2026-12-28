@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "stats": {
+    "total": 111,
+    "verified": 111,
+    "invalid": 0,
+    "recommendable": 94,
+    "nonRecommendable": 17,
+    "byType": {
+      "skill": 67,
+      "shared-tool": 1,
+      "native-tool": 33,
+      "preset": 9,
+      "prompt-template": 1
+    }
+  },
+  "invalid": []
+}

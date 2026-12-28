@@ -1,0 +1,61 @@
+{
+  "eventsFile": "D:\\ORCA WORKPLACE\\skill雷达\\evidence\\e2e-events.jsonl",
+  "filters": {
+    "since": null,
+    "session": null
+  },
+  "invalidLines": 0,
+  "sourceEventCount": 15,
+  "filteredEventCount": 15,
+  "summary": {
+    "total": 15,
+    "byType": {
+      "draft_adopted": 1,
+      "draft_copied": 1,
+      "draft_generated": 2,
+      "draft_requested": 2,
+      "session_event": 7,
+      "teleprompter_toggled": 2
+    },
+    "generated": 2,
+    "failed": 0,
+    "adopted": 1,
+    "adoptedUniqueDraftIds": 1,
+    "copied": 1,
+    "adoptedAfterCopied": 1,
+    "abandonedExplicit": 0,
+    "adoptionRate": 0.5,
+    "unadoptedRate": 0.5,
+    "avgEditDistance": 30,
+    "totalEditDistance": 30,
+    "avgGeneratedLength": 554,
+    "avgAdoptedLength": 584,
+    "avgLatencyMs": 4,
+    "p95LatencyMs": 5,
+    "totalTokens": 0,
+    "avgTokens": null,
+    "unknownCapabilityReferences": 0,
+    "generationModes": {
+      "llm": 0,
+      "llm-repaired": 0,
+      "fallback": 2
+    },
+    "sideEffectCounts": {
+      "assistant/attempt": 1,
+      "step/start": 1,
+      "turn/start": 1,
+      "user/message": 4
+    },
+    "bySession": {
+      "session-552965b3-6646-4102-8fb2-212534ecc146": {
+        "generated": 2,
+        "adopted": 1,
+        "copied": 1,
+        "abandoned": 0,
+        "failed": 0,
+        "total": 15
+      }
+    },
+    "errors": {}
+  }
+}

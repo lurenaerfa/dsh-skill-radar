@@ -1,0 +1,237 @@
+{
+  "benchmark": "D:\\ORCA WORKPLACE\\skill雷达\\benchmarks\\synthetic-holdout.jsonl",
+  "topK": 3,
+  "target": 0.8,
+  "indexSource": "file:D:\\ORCA WORKPLACE\\skill雷达\\.test-profile\\dsh-home\\teleprompter\\index.json",
+  "capabilityCount": 109,
+  "metrics": {
+    "n": 12,
+    "topK": 3,
+    "recallAtK": 1,
+    "precisionAtK": 0.3333,
+    "exactSetMatch": 0.0833,
+    "emptyRequests": 1,
+    "falsePositiveEmptyRequests": 0,
+    "unknownReferences": 0
+  },
+  "meetsTarget": true,
+  "details": [
+    {
+      "id": "holdout-01",
+      "expected": [
+        "skill:repo:tdd"
+      ],
+      "retrieved": [
+        "skill:repo:codebase-design",
+        "skill:repo:tdd",
+        "skill:external:web-design-guidelines"
+      ],
+      "hit": [
+        "skill:repo:tdd"
+      ],
+      "missed": [],
+      "extra": [
+        "skill:repo:codebase-design",
+        "skill:external:web-design-guidelines"
+      ]
+    },
+    {
+      "id": "holdout-02",
+      "expected": [
+        "skill:external:vercel-react-best-practices"
+      ],
+      "retrieved": [
+        "skill:external:vercel-react-best-practices",
+        "skill:external:vercel-react-native-skills",
+        "skill:external:vercel-react-view-transitions"
+      ],
+      "hit": [
+        "skill:external:vercel-react-best-practices"
+      ],
+      "missed": [],
+      "extra": [
+        "skill:external:vercel-react-native-skills",
+        "skill:external:vercel-react-view-transitions"
+      ]
+    },
+    {
+      "id": "holdout-03",
+      "expected": [
+        "skill:repo:domain-modeling"
+      ],
+      "retrieved": [
+        "skill:repo:domain-modeling",
+        "skill:repo:codebase-design",
+        "skill:external:web-design-guidelines"
+      ],
+      "hit": [
+        "skill:repo:domain-modeling"
+      ],
+      "missed": [],
+      "extra": [
+        "skill:repo:codebase-design",
+        "skill:external:web-design-guidelines"
+      ]
+    },
+    {
+      "id": "holdout-04",
+      "expected": [
+        "skill:repo:codebase-design"
+      ],
+      "retrieved": [
+        "skill:repo:codebase-design",
+        "skill:repo:tdd",
+        "skill:external:web-design-guidelines"
+      ],
+      "hit": [
+        "skill:repo:codebase-design"
+      ],
+      "missed": [],
+      "extra": [
+        "skill:repo:tdd",
+        "skill:external:web-design-guidelines"
+      ]
+    },
+    {
+      "id": "holdout-05",
+      "expected": [
+        "skill:repo:writing-for-agents"
+      ],
+      "retrieved": [
+        "tool:shared:skill-repo",
+        "skill:repo:writing-for-agents",
+        "skill:external:writing-guidelines"
+      ],
+      "hit": [
+        "skill:repo:writing-for-agents"
+      ],
+      "missed": [],
+      "extra": [
+        "tool:shared:skill-repo",
+        "skill:external:writing-guidelines"
+      ]
+    },
+    {
+      "id": "holdout-06",
+      "expected": [
+        "skill:repo:creator-dd"
+      ],
+      "retrieved": [
+        "skill:repo:creator-dd",
+        "skill:external:opc-influencer-data-collection",
+        "skill:system:starbridge-alice"
+      ],
+      "hit": [
+        "skill:repo:creator-dd"
+      ],
+      "missed": [],
+      "extra": [
+        "skill:external:opc-influencer-data-collection",
+        "skill:system:starbridge-alice"
+      ]
+    },
+    {
+      "id": "holdout-07",
+      "expected": [
+        "skill:repo:grilling"
+      ],
+      "retrieved": [
+        "skill:external:deploy-to-vercel",
+        "skill:repo:grilling",
+        "tool:native:todo_write"
+      ],
+      "hit": [
+        "skill:repo:grilling"
+      ],
+      "missed": [],
+      "extra": [
+        "skill:external:deploy-to-vercel",
+        "tool:native:todo_write"
+      ]
+    },
+    {
+      "id": "holdout-08",
+      "expected": [
+        "tool:shared:skill-repo"
+      ],
+      "retrieved": [
+        "tool:shared:skill-repo",
+        "skill:external:writing-guidelines",
+        "skill:repo:writing-for-agents"
+      ],
+      "hit": [
+        "tool:shared:skill-repo"
+      ],
+      "missed": [],
+      "extra": [
+        "skill:external:writing-guidelines",
+        "skill:repo:writing-for-agents"
+      ]
+    },
+    {
+      "id": "holdout-09",
+      "expected": [
+        "tool:native:read"
+      ],
+      "retrieved": [
+        "tool:native:glob",
+        "skill:external:opc-influencer-data-collection",
+        "tool:native:read"
+      ],
+      "hit": [
+        "tool:native:read"
+      ],
+      "missed": [],
+      "extra": [
+        "tool:native:glob",
+        "skill:external:opc-influencer-data-collection"
+      ]
+    },
+    {
+      "id": "holdout-10",
+      "expected": [
+        "tool:native:grep"
+      ],
+      "retrieved": [
+        "tool:shared:skill-repo",
+        "tool:native:todo_write",
+        "tool:native:grep"
+      ],
+      "hit": [
+        "tool:native:grep"
+      ],
+      "missed": [],
+      "extra": [
+        "tool:shared:skill-repo",
+        "tool:native:todo_write"
+      ]
+    },
+    {
+      "id": "holdout-11",
+      "expected": [
+        "tool:native:pwsh"
+      ],
+      "retrieved": [
+        "tool:native:pwsh",
+        "skill:repo:tdd",
+        "skill:system:office"
+      ],
+      "hit": [
+        "tool:native:pwsh"
+      ],
+      "missed": [],
+      "extra": [
+        "skill:repo:tdd",
+        "skill:system:office"
+      ]
+    },
+    {
+      "id": "holdout-12",
+      "expected": [],
+      "retrieved": [],
+      "hit": [],
+      "missed": [],
+      "extra": []
+    }
+  ]
+}

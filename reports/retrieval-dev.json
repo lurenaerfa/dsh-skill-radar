@@ -1,0 +1,250 @@
+{
+  "benchmark": "D:\\ORCA WORKPLACE\\skill雷达\\benchmarks\\synthetic-dev.jsonl",
+  "topK": 3,
+  "target": 0.8,
+  "indexSource": "file:D:\\ORCA WORKPLACE\\skill雷达\\.test-profile\\dsh-home\\teleprompter\\index.json",
+  "capabilityCount": 109,
+  "metrics": {
+    "n": 12,
+    "topK": 3,
+    "recallAtK": 0.8333,
+    "precisionAtK": 0.2778,
+    "exactSetMatch": 0,
+    "emptyRequests": 0,
+    "falsePositiveEmptyRequests": 0,
+    "unknownReferences": 0
+  },
+  "meetsTarget": true,
+  "details": [
+    {
+      "id": "dev-01",
+      "expected": [
+        "skill:repo:tdd"
+      ],
+      "retrieved": [
+        "skill:repo:tdd",
+        "skill:repo:creator-dd",
+        "skill:repo:grilling"
+      ],
+      "hit": [
+        "skill:repo:tdd"
+      ],
+      "missed": [],
+      "extra": [
+        "skill:repo:creator-dd",
+        "skill:repo:grilling"
+      ]
+    },
+    {
+      "id": "dev-02",
+      "expected": [
+        "skill:repo:codebase-design"
+      ],
+      "retrieved": [
+        "skill:repo:codebase-design",
+        "skill:repo:tdd",
+        "skill:external:web-design-guidelines"
+      ],
+      "hit": [
+        "skill:repo:codebase-design"
+      ],
+      "missed": [],
+      "extra": [
+        "skill:repo:tdd",
+        "skill:external:web-design-guidelines"
+      ]
+    },
+    {
+      "id": "dev-03",
+      "expected": [
+        "skill:repo:writing-for-agents"
+      ],
+      "retrieved": [
+        "tool:shared:skill-repo",
+        "skill:repo:writing-for-agents",
+        "skill:external:writing-guidelines"
+      ],
+      "hit": [
+        "skill:repo:writing-for-agents"
+      ],
+      "missed": [],
+      "extra": [
+        "tool:shared:skill-repo",
+        "skill:external:writing-guidelines"
+      ]
+    },
+    {
+      "id": "dev-04",
+      "expected": [
+        "skill:repo:creator-dd"
+      ],
+      "retrieved": [
+        "skill:repo:creator-dd",
+        "skill:external:opc-influencer-data-collection",
+        "skill:system:starbridge-alice"
+      ],
+      "hit": [
+        "skill:repo:creator-dd"
+      ],
+      "missed": [],
+      "extra": [
+        "skill:external:opc-influencer-data-collection",
+        "skill:system:starbridge-alice"
+      ]
+    },
+    {
+      "id": "dev-05",
+      "expected": [
+        "skill:repo:domain-modeling"
+      ],
+      "retrieved": [
+        "skill:repo:domain-modeling",
+        "skill:repo:grilling",
+        "tool:native:ask_user_question"
+      ],
+      "hit": [
+        "skill:repo:domain-modeling"
+      ],
+      "missed": [],
+      "extra": [
+        "skill:repo:grilling",
+        "tool:native:ask_user_question"
+      ]
+    },
+    {
+      "id": "dev-06",
+      "expected": [
+        "skill:repo:grilling"
+      ],
+      "retrieved": [
+        "skill:repo:grilling",
+        "tool:native:ask_user_question",
+        "skill:system:starbridge-alice"
+      ],
+      "hit": [
+        "skill:repo:grilling"
+      ],
+      "missed": [],
+      "extra": [
+        "tool:native:ask_user_question",
+        "skill:system:starbridge-alice"
+      ]
+    },
+    {
+      "id": "dev-07",
+      "expected": [
+        "tool:shared:skill-repo"
+      ],
+      "retrieved": [
+        "tool:shared:skill-repo",
+        "skill:external:writing-guidelines",
+        "tool:native:cua_run_code"
+      ],
+      "hit": [
+        "tool:shared:skill-repo"
+      ],
+      "missed": [],
+      "extra": [
+        "skill:external:writing-guidelines",
+        "tool:native:cua_run_code"
+      ]
+    },
+    {
+      "id": "dev-08",
+      "expected": [
+        "tool:native:glob"
+      ],
+      "retrieved": [
+        "tool:shared:skill-repo",
+        "tool:native:glob",
+        "skill:repo:tdd"
+      ],
+      "hit": [
+        "tool:native:glob"
+      ],
+      "missed": [],
+      "extra": [
+        "tool:shared:skill-repo",
+        "skill:repo:tdd"
+      ]
+    },
+    {
+      "id": "dev-09",
+      "expected": [
+        "tool:native:grep"
+      ],
+      "retrieved": [
+        "tool:shared:skill-repo",
+        "skill:repo:codebase-design",
+        "skill:external:web-design-guidelines"
+      ],
+      "hit": [],
+      "missed": [
+        "tool:native:grep"
+      ],
+      "extra": [
+        "tool:shared:skill-repo",
+        "skill:repo:codebase-design",
+        "skill:external:web-design-guidelines"
+      ]
+    },
+    {
+      "id": "dev-10",
+      "expected": [
+        "tool:native:apply_patch"
+      ],
+      "retrieved": [
+        "tool:native:apply_patch",
+        "tool:native:glob",
+        "tool:native:edit"
+      ],
+      "hit": [
+        "tool:native:apply_patch"
+      ],
+      "missed": [],
+      "extra": [
+        "tool:native:glob",
+        "tool:native:edit"
+      ]
+    },
+    {
+      "id": "dev-11",
+      "expected": [
+        "prompt:plugin:ops-batching-guidance"
+      ],
+      "retrieved": [
+        "tool:native:cua_run_code",
+        "tool:shared:skill-repo",
+        "skill:external:writing-guidelines"
+      ],
+      "hit": [],
+      "missed": [
+        "prompt:plugin:ops-batching-guidance"
+      ],
+      "extra": [
+        "tool:native:cua_run_code",
+        "tool:shared:skill-repo",
+        "skill:external:writing-guidelines"
+      ]
+    },
+    {
+      "id": "dev-12",
+      "expected": [
+        "preset:standard"
+      ],
+      "retrieved": [
+        "preset:standard",
+        "tool:native:glob",
+        "skill:system:modlens"
+      ],
+      "hit": [
+        "preset:standard"
+      ],
+      "missed": [],
+      "extra": [
+        "tool:native:glob",
+        "skill:system:modlens"
+      ]
+    }
+  ]
+}

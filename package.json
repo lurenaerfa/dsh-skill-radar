@@ -10,8 +10,11 @@
     "build:index": "node scripts/build-index.mjs",
     "verify:index": "node scripts/verify-index.mjs",
     "eval:retrieval": "node scripts/eval-retrieval.mjs",
+    "eval:llm": "node scripts/eval-llm.mjs",
+    "eval:ab": "node scripts/eval-ab.mjs",
     "eval:feedback": "node scripts/eval-feedback.mjs",
-    "e2e": "node scripts/e2e-web.mjs"
+    "e2e": "node scripts/e2e-web.mjs",
+    "e2e:llm": "node scripts/e2e-llm.mjs"
   },
   "devDependencies": {
     "puppeteer-core": "^26.3.0"
