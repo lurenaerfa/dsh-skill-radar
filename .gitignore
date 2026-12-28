@@ -1,0 +1,22 @@
+node_modules/
+.DS_Store
+Thumbs.db
+
+# local runtime data and temporary artifacts
+data/
+tmp/
+logs/
+coverage/
+*.log
+*.pid
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# local test profile / browser profiles
+.test-profile/
+.browser-profile/
+user-data/
+
+# keep committed evidence/reports, ignore bulky capture output
+evidence/raw/
