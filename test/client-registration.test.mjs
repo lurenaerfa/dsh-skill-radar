@@ -240,6 +240,9 @@ test('SuggestionsPanel renders suggestion text, purpose, why-now, copy and fill 
   assert.match(textContent(description), /复述/);
   const why = findElements(view.tree, (el) => el.props && 'data-tp-why' in el.props)[0];
   assert.match(textContent(why), /新需求/);
+  const fieldLabels = findElements(view.tree, (el) => el.props && 'data-tp-field-label' in el.props)
+    .map((el) => textContent(el));
+  assert.deepEqual(fieldLabels, ['作用', '为什么现在推荐']);
   assert.match(textContent(root), /不会自动发送/);
 
   // Fill writes to the composer draft only; nothing is sent.

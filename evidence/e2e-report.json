@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-28T13:29:30.202Z",
+  "startedAt": "2026-12-28T14:13:16.798Z",
   "theme": "light",
   "profile": "tp-test",
   "testHome": ".test-profile/dsh-home",
@@ -8,12 +8,17 @@
     "sharedToolsDir": "shared-tools",
     "agentPresetsDir": ".agent-presets"
   },
-  "maskedWebUrl": "http://127.0.0.1:49215/?token=[redacted]",
+  "maskedWebUrl": "http://127.0.0.1:54729/?token=[redacted]",
   "checks": {
     "noComposerTakeover": true,
     "dockButtonVisible": true,
     "initialDockScope": "hero",
     "panelBeforeInput": false,
+    "chineseDescriptions": true,
+    "fieldLabels": [
+      "作用",
+      "为什么现在推荐"
+    ],
     "sidebarAutoOpened": true,
     "inYourOwnWordsSuggested": true,
     "suggestionText": "/in-your-own-words 我想写个提醒每天饮食、减肥的程序",
@@ -42,7 +47,7 @@
     "noPluginSideEffects": true
   },
   "timings": {
-    "serverStartMs": 2311
+    "serverStartMs": 2245
   },
   "events": {
     "counts": {
@@ -59,8 +64,8 @@
       "command:plan",
       "tool:native:ask_user_question",
       "command:compact",
-      "skill:repo:handoff",
-      "skill:repo:grill-me"
+      "skill:repo:grill-me",
+      "skill:repo:to-spec"
     ]
   },
   "session": {
@@ -110,6 +115,11 @@
         "color": "rgb(97, 102, 107)",
         "background": "rgb(255, 255, 255)"
       },
+      "fieldLabel": {
+        "ratio": 7.66,
+        "color": "rgb(23, 70, 168)",
+        "background": "rgb(237, 244, 255)"
+      },
       "kindLabel": {
         "ratio": 5.8,
         "color": "rgb(97, 102, 107)",
@@ -138,10 +148,10 @@
     }
   },
   "browserConsoleErrors": [],
-  "completedAt": "2026-12-28T13:29:48.974Z",
+  "completedAt": "2026-12-28T14:13:35.712Z",
   "ok": true,
   "serverLog": {
-    "stdout": "dsh web: http://127.0.0.1:49215/?token=[redacted]\n",
+    "stdout": "dsh web: http://127.0.0.1:54729/?token=[redacted]\n",
     "stderr": "",
     "exitCode": 1
   }

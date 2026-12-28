@@ -174,6 +174,33 @@ test('recommendCapabilities: long context is also detected by message count or c
   assert.equal(isLongContext(small), false);
 });
 
+test('recommendCapabilities: long context does not mistake /handoff ("Compact the conversation into a handoff document") for context compaction', () => {
+  const cards = [
+    skill('handoff', 'Compact the current conversation into a handoff document for another agent to pick up.'),
+    command('compact', 'Condense the conversation on demand.'),
+    IN_YOUR_OWN_WORDS,
+  ];
+  const context = extractConversationContext([
+    { type: 'turn/start', seq: 1, data: { turn: 1 } },
+    userEvent('第一轮', 2),
+    { type: 'turn/start', seq: 3, data: { turn: 2 } },
+    userEvent('第二轮', 4),
+    { type: 'turn/start', seq: 5, data: { turn: 3 } },
+    userEvent('第三轮', 6),
+    { type: 'turn/start', seq: 7, data: { turn: 4 } },
+    userEvent('第四轮', 8),
+  ]);
+  const suggestions = recommendCapabilities(cards, context, { maxSuggestions: 6 });
+  const compactSuggestions = suggestions.filter((item) => item.trigger === 'long-context');
+  assert.deepEqual(compactSuggestions.map((item) => item.name), ['compact']);
+  const handoff = suggestions.find((item) => item.name === 'handoff');
+  if (handoff) {
+    assert.notEqual(handoff.trigger, 'long-context');
+    assert.doesNotMatch(handoff.whyNow, /压缩上下文/);
+    assert.match(handoff.whyNow, /交接文档/);
+  }
+});
+
 test('recommendCapabilities: using /compact in the latest turn suppresses repeat suggestion', () => {
   const compact = command('compact', 'Condense the conversation on demand');
   const events = [
@@ -277,4 +304,74 @@ test('recommendCapabilities: respects maxSuggestions and deduplicates slash name
   assert.equal(suggestions.length, 3);
   assert.equal(suggestions.filter((s) => s.slashName === 'tdd').length, 1);
   assert.equal(suggestions.find((s) => s.slashName === 'tdd').kind, 'command');
+});
+
+test('recommendCapabilities: displayed descriptions are Chinese, keeping only capability keywords in English', () => {
+  const hasChinese = (text) => /[\u3400-\u9fff]/.test(text);
+  const cases = [
+    {
+      card: skill('opencli-browser', 'Drive Chrome with OpenCLI to inspect pages and interact with logged-in sites.'),
+      draft: 'opencli-browser Drive Chrome OpenCLI inspect pages interact sites',
+      expect: /OpenCLI/,
+      reject: /Drive Chrome/,
+    },
+    {
+      card: makeCard('native-tool', 'cua_run_code', 'Run a TypeScript program to observe and operate desktop applications.'),
+      draft: 'cua_run_code TypeScript program observe operate desktop applications',
+      expect: /桌面/,
+      reject: /Run a TypeScript program/,
+    },
+    {
+      card: makeCard('preset', 'chat', 'Builtin agent preset chat.', { id: 'preset:chat' }),
+      draft: 'chat Builtin agent preset chat',
+      expect: /预设/,
+      reject: /Builtin agent preset/,
+    },
+    {
+      card: makeCard('prompt-template', 'batching-guidance', 'Batch tool calls and parallelize independent work.'),
+      draft: 'batching-guidance Batch tool calls parallelize independent work',
+      expect: /工具/,
+      reject: /Batch tool calls/,
+    },
+    {
+      card: makeCard('native-tool', 'custom_tool', 'Some untranslated English tool description.'),
+      draft: 'custom_tool untranslated English tool description',
+      expect: /原生工具/,
+      reject: /untranslated English/,
+    },
+    {
+      card: command('custom-command', 'Some untranslated English command description.'),
+      draft: 'custom-command untranslated English command description',
+      expect: /斜杠命令/,
+      reject: /untranslated English/,
+    },
+    {
+      card: skill('custom-english-skill', 'Some untranslated English skill description.'),
+      draft: 'custom-english-skill untranslated English skill description',
+      expect: /已安装技能/,
+      reject: /untranslated English/,
+    },
+    {
+      card: makeCard('preset', 'custom-preset', 'Some untranslated English preset description.', { id: 'preset:custom-preset' }),
+      draft: 'custom-preset untranslated English preset description',
+      expect: /预设 Agent/,
+      reject: /untranslated English/,
+    },
+    {
+      card: skill('custom-chinese-skill', '这是用户自己写的中文技能说明，用于验证中文描述会原样保留。'),
+      draft: 'custom-chinese-skill 用户自己写的中文技能说明',
+      exact: '这是用户自己写的中文技能说明，用于验证中文描述会原样保留。',
+    },
+  ];
+  for (const item of cases) {
+    const context = extractConversationContext([], { draftText: item.draft });
+    const suggestions = recommendCapabilities([item.card], context, { maxSuggestions: 12 });
+    const suggestion = suggestions.find((entry) => entry.id === item.card.id);
+    assert.ok(suggestion, `expected a suggestion for ${item.card.name}`);
+    assert.equal(typeof suggestion.description, 'string');
+    assert.ok(hasChinese(suggestion.description), `${item.card.name}: ${suggestion.description}`);
+    if (item.exact) assert.equal(suggestion.description, item.exact);
+    if (item.expect) assert.match(suggestion.description, item.expect);
+    if (item.reject) assert.doesNotMatch(suggestion.description, item.reject);
+  }
 });

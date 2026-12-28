@@ -262,8 +262,27 @@ window.__ModuleLoader__.load({
   word-break: break-word;
   user-select: all;
 }
-.dsh-tp-field { display: flex; flex-direction: column; gap: 2px; }
-.dsh-tp-field-label { font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-secondary, inherit); }
+.dsh-tp-field { display: flex; flex-direction: column; gap: 4px; }
+.dsh-tp-field-label {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 2px 9px;
+  border: 1px solid #b9d0ff;
+  border-radius: 999px;
+  background: #edf4ff;
+  color: #1746a8;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+}
+body[data-ds-dark-theme] .dsh-tp-field-label,
+html[data-ds-dark-theme] .dsh-tp-field-label {
+  border-color: #3b5b93;
+  background: #16233f;
+  color: #b7d2ff;
+}
 .dsh-tp-description { margin: 0; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-primary, inherit); }
 .dsh-tp-why { margin: 0; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary, inherit); }
 .dsh-tp-source { margin: 0; font-size: 11px; line-height: 1.4; color: var(--dsw-alias-label-secondary, inherit); word-break: break-all; }
@@ -999,12 +1018,12 @@ window.__ModuleLoader__.load({
               ? h('pre', { className: 'dsh-tp-suggestion-line', 'data-tp-suggestion-text': '' }, text)
               : null,
             h('div', { className: 'dsh-tp-field' },
-              h('span', { className: 'dsh-tp-field-label' }, translate('panel.howItWorks')),
+              h('span', { className: 'dsh-tp-field-label', 'data-tp-field-label': '' }, translate('panel.howItWorks')),
               h('p', { className: 'dsh-tp-description', 'data-tp-description': '' }, typeof item.description === 'string' ? item.description : ''),
             ),
             typeof item.whyNow === 'string' && item.whyNow
               ? h('div', { className: 'dsh-tp-field' },
-                  h('span', { className: 'dsh-tp-field-label' }, translate('panel.whyNow')),
+                  h('span', { className: 'dsh-tp-field-label', 'data-tp-field-label': '' }, translate('panel.whyNow')),
                   h('p', { className: 'dsh-tp-why', 'data-tp-why': '' }, item.whyNow),
                 )
               : null,

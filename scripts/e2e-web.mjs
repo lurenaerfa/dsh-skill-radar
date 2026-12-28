@@ -484,6 +484,25 @@ async function main() {
     assert.match(suggestion.description, /复述/);
     assert.match(suggestion.whyNow, /新需求|刚提出/);
     assert.equal(await page.evaluate(() => document.querySelector('[data-tp-panel]')?.getAttribute('data-tp-panel-status')), 'ready');
+    await waitFor(() => page.evaluate(() => {
+      const panel = document.querySelector('[data-tp-panel]');
+      if (!panel) return false;
+      const rect = panel.getBoundingClientRect();
+      return rect.width >= 300 && rect.right <= window.innerWidth + 1 && rect.left <= window.innerWidth - 300;
+    }), { timeoutMs: 5000, label: 'sidebar panel to finish opening' });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const descriptionChecks = await page.evaluate(() => [...document.querySelectorAll('[data-tp-suggestion]')].map((card) => ({
+      id: card.getAttribute('data-tp-suggestion-id'),
+      description: card.querySelector('[data-tp-description]')?.innerText ?? '',
+      labels: [...card.querySelectorAll('[data-tp-field-label]')].map((label) => label.innerText.trim()),
+    })));
+    assert.ok(descriptionChecks.length > 0);
+    for (const item of descriptionChecks) {
+      assert.ok(/[\u3400-\u9fff]/.test(item.description), `description for ${item.id} must be Chinese: ${item.description}`);
+      assert.deepEqual(item.labels, ['作用', '为什么现在推荐'], `field labels for ${item.id}`);
+    }
+    report.checks.chineseDescriptions = true;
+    report.checks.fieldLabels = ['作用', '为什么现在推荐'];
     report.checks.sidebarAutoOpened = true;
     report.checks.inYourOwnWordsSuggested = true;
     report.checks.suggestionText = suggestion.text;
@@ -512,6 +531,7 @@ async function main() {
       suggestionLine: '[data-tp-suggestion-text]',
       suggestionDescription: '[data-tp-description]',
       suggestionWhyNow: '[data-tp-why]',
+      fieldLabel: '[data-tp-field-label]',
       kindLabel: '[data-tp-suggestion-kind-label]',
       copyButton: '[data-tp-copy]',
       fillButton: '[data-tp-fill]',
@@ -603,6 +623,7 @@ async function main() {
     }, { timeoutMs: 15000, intervalMs: 250, label: 'long-context compaction suggestion' });
     assert.match(compactSuggestion.description, /压缩|上下文/);
     assert.match(compactSuggestion.whyNow, /上下文较长/);
+    assert.ok(/[\u3400-\u9fff]/.test(compactSuggestion.description));
     const longContextBadge = await page.evaluate(() => Boolean(document.querySelector('[data-tp-long-context]')));
     assert.equal(longContextBadge, true, 'long-context badge should be visible');
     const sessionAfterTurns = readJsonlSafe(sessionLogPath);

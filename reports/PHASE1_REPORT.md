@@ -32,6 +32,8 @@
 - 根目录即 DSH bundle（GitHub 直接安装）：`package.json`、`cordis.patch.yml`、`index.js`、`client.js`、`lib/`、`locale/`、`docs/DETAIL.md`、`icon.svg`、`README.md`、`LICENSE`。
 - `lib/core/capability-index.mjs`：技能索引按 DSH 语义解析 `user-invocable` / `disable-model-invocation`（用户可调用技能 `recommendable:true`，invocation 为 `/name`）；新增 `mergeRuntimeCapabilities` 合并运行时斜杠命令与当前会话的用户可调用技能目录。
 - `lib/core/suggest.mjs`（新增）：会话上下文提取（只统计直接用户/助手消息，忽略注入上下文；提取草稿、轮次、字符数、已用斜杠命令、工具使用、压缩事件）、长上下文判定、确定性规则 + 中文/英文词法匹配推荐引擎、去重、数量上限与禁止推荐已使用命令。
+- `lib/core/zh-descriptions.mjs`（新增）：为当前已安装的英文技能/工具/命令/预设元数据提供中文描述映射；未收录的能力按类型回退为中文通用描述，保证侧边栏除能力名、命令、工具名与路径等关键字外均为中文；同时修正了长上下文压缩匹配把 `/handoff` 的英文 “Compact the conversation into a handoff document” 误判为压缩命令的问题。
+- `client.js` 样式：将“作用”“为什么现在推荐”改为醒目的蓝色胶囊标签（light/dark 双主题对比度均通过 AA 4.5:1 校验）。
 - `lib/host/runtime.mjs`：重写为 `suggest` / `event` / `status` RPC；TTL 缓存已验证的文件能力索引；原子写 `index.json` 与 `native-tools.json`；事件白名单只接受 `suggestions_shown` / `suggestion_copied` / `suggestion_filled` / `teleprompter_panel_opened` 并剥离文本。
 - `index.js`：Host 注入 `sessionQuery`（读取会话事件）、`sessionSkillCatalog`（当前会话用户可调用技能）、`commands` + `agents`（当前 Agent 注册的斜杠命令）、`tools` + `agents` + `agentPresets`（会话/预设作用域原生工具）、RPC 通道；不再注入 `llm`/`agentDefaultModel`，不调用模型。
 - `client.js`：重写为建议侧边栏；`createSuggestionController` 负责轮询（1.5s）、草稿订阅防抖（350ms）、建议签名去重、自动打开（首次建议/首次长上下文）、复制/填入；`conversation.input.for` 读写原生草稿；无 `conversation.composer` 覆盖、无 `session.prompt` 调用。
@@ -44,7 +46,7 @@
 
 ### 3.1 单元/集成测试
 
-- `npm test`：**98 / 98 通过**（约 4 秒）。
+- `npm test`：**100 / 100 通过**（约 4 秒）。
 - 覆盖：能力索引用户调用策略与运行时命令/技能合并、会话上下文提取、推荐规则（新需求、长上下文、编码、规划、长回复、搜索、插件发现、预设、空会话、去重与已用命令抑制）、Host 运行时与 RPC、事件脱敏与建议汇总、客户端控制器（轮询/防抖/签名去重/自动打开/复制/填入/不发送）、组件渲染与 slot 注册（无 composer 接管）。
 
 ### 3.2 真实 DSH Web E2E（`evidence/e2e-report.json` / `e2e-dark-report.json`）
@@ -52,7 +54,7 @@
 隔离 `DSH_HOME=.test-profile/dsh-home`、profile `tp-test`、真实本地技能仓库（通过 overlay 配置 `skill-filesystem.customSkillDirs` 指向本机 `skill-repo/skills`）、真实共享工具与预设目录；light 与 dark 两套主题均 `ok:true`：
 
 - 原生输入框存在，`noComposerTakeover:true`、`panelBeforeInput:false`、`dockButtonVisible:true`（初始 scope=hero）。
-- 输入草稿后 `sidebarAutoOpened:true`；首张建议 `skill:repo:in-your-own-words`，文本逐一匹配 `/in-your-own-words 我想写个提醒每天饮食、减肥的程序`，描述与原因文案见第 1 节；`zeroSessionSideEffectsBeforeSend:true`（输入/复制/填入期间会话日志无用户消息）。
+- 输入草稿后 `sidebarAutoOpened:true`；首张建议 `skill:repo:in-your-own-words`，文本逐一匹配 `/in-your-own-words 我想写个提醒每天饮食、减肥的程序`，描述与原因文案见第 1 节；`chineseDescriptions:true`（除关键字外，卡片描述均为中文）；字段标签为 `作用` / `为什么现在推荐`，使用蓝色胶囊标签样式并满足对比度；`zeroSessionSideEffectsBeforeSend:true`（输入/复制/填入期间会话日志无用户消息）。
 - `copyWorks:true`（写入剪贴板，记录 `suggestion_copied`；无头 Chrome 未开放 clipboard-read，因此粘贴内容读取未验证，记录为 `null`）。
 - `fillWritesComposerOnly:true`：填入后原生输入框文本变为建议文本，会话日志无新增消息。
 - `nativeSendWorks:true`：用户按 Enter 发送后，会话日志恰好 1 条 `user/message`（文本为 `/in-your-own-words 我想写个提醒每天饮食、减肥的程序`）、1 条 `turn/start`。
